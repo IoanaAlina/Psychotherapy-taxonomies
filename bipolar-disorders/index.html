@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bipolar Disorder &middot; Treatment Component Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin:0; padding:0; }
+body{
+  background:#0a0d14;
+  color:#e9ecf4;
+  font-family:-apple-system,"Inter","Segoe UI",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{ max-width:1480px; margin:0 auto; padding:48px 40px 80px; }
+
+.dash-header .eyebrow{
+  font-size:12px; text-transform:uppercase; letter-spacing:.14em;
+  color:#b8c4ff; margin:0 0 14px; font-weight:600;
+}
+.dash-header h1{
+  font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  font-weight:700; font-size:40px; letter-spacing:0.2px; margin:0 0 10px; color:#f5f6fb;
+}
+.dash-header .lede{
+  max-width:900px; color:#8890a4; font-size:15px; line-height:1.6; margin:0 0 6px;
+}
+.dash-header .lede b{ color:#e9ecf4; font-weight:600; }
+
+/* ---------- Info button + Sources & Citations modal ---------- */
+.dash-header{ position:relative; }
+.info-btn{
+  position:absolute; top:0; right:0; width:44px; height:44px; border-radius:50%;
+  background:#151922; border:1px solid #232a3a; color:#b8c4ff; cursor:pointer;
+  font-family:Georgia,"Iowan Old Style",serif; font-style:italic; font-weight:700; font-size:20px;
+  display:flex; align-items:center; justify-content:center; padding:0;
+  transition:border-color .15s ease, background .15s ease;
+}
+.info-btn:hover, .info-btn:focus-visible{ border-color:#b8c4ff; background:#1b2030; outline:none; }
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(5,7,12,.72); z-index:1000;
+  display:flex; align-items:center; justify-content:center; padding:24px;
+}
+.modal-overlay[hidden]{ display:none; }
+.modal-box{
+  position:relative; background:#151922; border:1px solid #232a3a; border-radius:18px;
+  width:100%; max-width:720px; max-height:calc(100vh - 48px); overflow-y:auto;
+  padding:40px 40px 34px; box-shadow:0 24px 70px rgba(0,0,0,.55);
+}
+.modal-close{
+  position:absolute; top:18px; right:22px; background:none; border:0; cursor:pointer;
+  color:#68728f; font-size:30px; line-height:1; padding:4px 8px;
+}
+.modal-close:hover{ color:#b8c4ff; }
+.modal-box h2{
+  font-family:Georgia,"Iowan Old Style",serif; font-weight:700; font-size:28px;
+  color:#b8c4ff; margin:0 0 28px;
+}
+.modal-box h3{
+  font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:#68728f;
+  font-weight:700; margin:26px 0 12px;
+}
+.modal-box p{ color:#c7cdea; font-size:16px; line-height:1.65; margin:0 0 14px; }
+.modal-box .cite{
+  color:#9aa2ba; font-size:14.5px; line-height:1.6; margin:0;
+  padding:14px 0; border-top:1px solid #232a3a;
+}
+.modal-box .cite:last-child{ padding-bottom:0; }
+@media (max-width:600px){ .modal-box{ padding:32px 22px 26px; } .info-btn{ width:38px; height:38px; } }
+
+.tabs-top{
+  display:flex; flex-wrap:wrap; gap:30px;
+  margin:32px 0 0; border-bottom:1px solid #232a3a;
+}
+.tab-top{
+  padding:10px 2px 14px; font-size:15.5px; color:#7d859c; cursor:pointer;
+  user-select:none; border-bottom:2px solid transparent; font-weight:500;
+  transition:color .15s ease, border-color .15s ease;
+}
+.tab-top:hover{ color:#c7cdea; }
+.tab-top.active{ color:#b8c4ff; font-weight:700; border-bottom-color:#b8c4ff; }
+
+.tabpane{ padding-top:34px; }
+.tabpane[hidden]{ display:none; }
+
+/* ---------- Taxonomy tab (scoped) ---------- */
+
+.tax-scope {
+  --bg: #0d1018; --surface: #151922; --border: #1f2535;
+  --text: #e4e8f2; --muted: #68728f; --accent: #b8c4ff;
+  display: block; background: var(--bg); color: var(--text);
+  font-family: 'DM Sans', sans-serif; padding: 8px 0 40px;
+}
+.tax-intro { width: 100%; max-width: 1500px; padding: 0 0 24px; }
+.tax-intro h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  letter-spacing: -0.4px; line-height: 1.25;
+}
+.tax-intro p{ font-size: 0.82rem; color: var(--muted); margin-top: 6px; font-weight: 300; }
+.tax-layout {
+  display: flex; flex-direction: row; align-items: flex-start;
+  gap: 40px; width: 100%; max-width: 1500px; padding: 0 48px;
+}
+#tax-chart-wrap { position: relative; flex: 0 0 auto; }
+#tax-center-label {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; width: 150px;
+}
+#tax-center-title {
+  font-family: 'DM Serif Display', serif; font-size: 1rem;
+  font-style: italic; color: var(--accent); line-height: 1.3;
+}
+#tax-info-panel {
+  flex: 1; min-width: 290px; max-width: 420px;
+  position: sticky; top: 32px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 26px; min-height: 380px;
+  max-height: calc(100vh - 64px); overflow-y: auto;
+  transition: border-color 0.2s;
+}
+#tax-info-panel.locked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent)44;
+}
+#tax-lock-badge {
+  display: none; align-items: center; gap: 6px;
+  margin-bottom: 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border); color: var(--accent);
+}
+#tax-lock-badge.on { display: flex; }
+#tax-unlock-btn {
+  margin-left: auto; cursor: pointer;
+  background: transparent; border: none; padding: 2px 4px;
+  color: var(--accent); display: flex; align-items: center;
+  opacity: 0.7; transition: opacity 0.15s;
+}
+#tax-unlock-btn:hover { opacity: 1; }
+.panel-idle { color: var(--muted); font-size: 0.83rem; line-height: 1.7; }
+.panel-idle strong {
+  display: block; font-size: 0.67rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 9px;
+}
+.cp { display: none; flex-direction: column; }
+.cp.on { display: flex; }
+.cp-tag {
+  display: inline-block; padding: 3px 11px; border-radius: 20px;
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-bottom: 13px; width: fit-content;
+}
+.cp-abbr {
+  font-family: 'DM Serif Display', serif; font-size: 2.1rem;
+  font-style: italic; line-height: 1; margin-bottom: 4px;
+}
+.cp-full { font-size: 0.93rem; font-weight: 500; color: var(--accent); margin-bottom: 16px; line-height: 1.35; }
+.sec-label {
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 7px;
+}
+.cp-def { font-size: 0.80rem; line-height: 1.65; color: #a4aec8; font-weight: 300; margin-bottom: 10px; }
+.cp-examples { padding-top: 10px; border-top: 1px solid var(--border); margin-top: 4px; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.tag {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px 10px;
+  font-size: 0.71rem; color: var(--muted); font-weight: 300;
+}
+.gp { display: none; flex-direction: column; }
+.gp.on { display: flex; }
+.gp-title {
+  font-family: 'DM Serif Display', serif; font-size: 1.4rem;
+  line-height: 1.2; margin-bottom: 14px;
+}
+.gp-members { display: flex; flex-direction: column; gap: 5px; }
+.gp-member {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 11px; border-radius: 8px; border: 1px solid; cursor: pointer;
+  transition: opacity 0.15s;
+}
+.gp-member:hover { opacity: 0.7; }
+.gp-abbr-text { font-weight: 600; font-size: 0.8rem; width: 52px; flex-shrink: 0; }
+.gp-name { font-size: 0.76rem; color: #a4aec8; flex: 1; line-height: 1.3; }
+path.comp-arc, path.grp-arc { cursor: pointer; }
+
+
+/* ---------- Intervention heatmap tab (scoped) ---------- */
+
+  .intv-scope{
+    --bg: #0a0d14;
+    --panel: #11151f;
+    --panel-2: #161b28;
+    --line: #232a3a;
+    --ink: #e9ecf4;
+    --muted: #8890a4;
+    --muted-2: #5c6478;
+    --accent: #d9c56b;
+
+    --c-beh: #f5c242;   /* Behavioural domain */
+    --c-cog: #489dd0;   /* Cognitive domain */
+    --c-bc:  #7eab55;   /* Common factors */
+    --c-emo: #de8344;   /* Intrapersonal domain */
+    --c-int: #93358f;   /* Interpersonal domain */
+
+    --c-beh-dim: #3a3221;
+    --c-cog-dim: #202f3d;
+    --c-bc-dim:  #26301f;
+    --c-emo-dim: #37271d;
+    --c-int-dim: #2c1c34;
+  }
+
+  .intv-scope{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .panel-intro h1{
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-weight: 400; font-style: italic;
+    font-size: 23px;
+    letter-spacing: 0.2px;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+  .panel-intro .eyebrow{
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .panel-intro p.lede{
+    max-width: 860px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 6px;
+  }
+  .panel-intro p.lede b{ color: var(--ink); font-weight: 600; }
+  .panel-intro p.lede .k{ color: var(--ink); font-weight: 600; }
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap: 10px 22px;
+    margin: 28px 0 30px;
+    padding: 16px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .legend-item{ display:flex; align-items:center; gap:9px; font-size: 13px; color: var(--ink); }
+  .swatch{ width:13px; height:13px; border-radius:3px; flex:none; }
+
+  .layout{ display:grid; grid-template-columns: 1fr 340px; gap: 26px; align-items:start; }
+  @media (max-width: 980px){ .layout{ grid-template-columns: 1fr; } }
+
+  .main-panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px 26px 20px;
+    overflow-x: auto;
+  }
+
+  .section-title{
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--accent);
+    margin: 6px 0 2px;
+  }
+  .section-sub{ font-size: 12.5px; color: var(--muted-2); margin: 0 0 18px; }
+  .section-sub b{ color: var(--muted); font-weight: 600; }
+
+  table.heat{ border-collapse: collapse; font-size: 12px; }
+  table.heat th, table.heat td{ padding: 0; }
+
+  .colhead{
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    padding-bottom: 8px !important;
+    cursor: default;
+    height: 92px;
+    vertical-align: bottom;
+    user-select: none;
+    transition: color .12s ease;
+  }
+  .colhead:hover, .colhead.active{ color: var(--ink); font-weight: 700; }
+
+  .rowlabel{
+    text-align: right;
+    padding: 0 12px 0 0 !important;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: color .12s ease;
+  }
+  .rowlabel:hover{ color: var(--ink); }
+  .rowlabel.pinned{ color: var(--accent); font-weight: 700; }
+  .rowlabel .nc{ color: var(--muted-2); font-weight: 400; }
+
+  .cell{
+    width: 21px; height: 21px;
+    border: 3px solid var(--panel);
+    background: #1a2030;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .cell.dim{ opacity: 0.32; }
+  .cell.colactive{ outline: 1px solid rgba(255,255,255,0.35); outline-offset: -1px; }
+
+  tr.rowtr{ cursor: pointer; }
+  tr.rowtr:hover .cell{ filter: brightness(1.12); }
+  tr.rowtr.pinned .cell{ filter: brightness(1.18); outline: 1px solid rgba(217,197,107,0.55); outline-offset: -1px; }
+  tr.rowtr.pinned .rowlabel{ color: var(--accent); }
+
+  .side{
+    position: sticky; top: 30px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px 22px;
+    min-height: 200px;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .side.locked{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(217,197,107,0.35);
+  }
+  .side-empty{ color: var(--muted-2); font-size: 13.5px; line-height: 1.7; }
+  .side-empty .hint{ display:block; margin-bottom: 14px; }
+  .side-empty b{ color: var(--muted); }
+
+  .badge{
+    display:inline-block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 999px; border: 1px solid currentColor;
+    margin-bottom: 16px;
+  }
+  .side h2{
+    font-family: Georgia, serif; font-weight: 700; font-size: 30px; margin: 0 0 2px;
+  }
+  .side h3{ font-size: 16px; font-weight: 600; margin: 0 0 16px; color: var(--ink); }
+  .side .lbl{ font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted-2); margin: 0 0 6px; }
+  .side .def{ font-size: 13.5px; line-height: 1.65; color: #c7cbdb; margin-bottom: 20px; }
+
+  .stat-box{
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px;
+    padding: 13px 15px; margin-bottom: 12px;
+  }
+  .stat-box .stat-lbl{ font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .stat-box .stat-val{ font-size: 22px; font-weight: 700; color: var(--ink); }
+  .stat-box .stat-val small{ font-size: 13px; font-weight: 500; color: var(--muted); }
+
+  .arm-list{
+    margin-top: 4px;
+    border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  .arm-list .lbl{ margin-bottom: 10px; }
+  .arm-list ol{ margin:0; padding-left: 18px; }
+  .arm-list li{ font-size: 12.5px; line-height: 1.9; color: #c7cbdb; }
+
+  .comp-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom: 18px; }
+  .comp-tag{
+    font-size: 11px; padding: 4px 9px; border-radius: 6px; font-weight: 600;
+    color: #10131c;
+  }
+
+  .intv-scope footer{ margin-top: 40px; color: var(--muted-2); font-size: 12px; line-height: 1.7; }
+  .intv-scope footer a{ color: var(--muted); }
+
+  ::-webkit-scrollbar{ width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb{ background: #2a3242; border-radius: 8px; }
+  ::-webkit-scrollbar-track{ background: transparent; }
+
+
+/* ---------- Family heatmap tab (scoped) ---------- */
+
+  .fam-scope{
+    --bg: #0a0d14;
+    --panel: #11151f;
+    --panel-2: #161b28;
+    --line: #232a3a;
+    --ink: #e9ecf4;
+    --muted: #8890a4;
+    --muted-2: #5c6478;
+    --accent: #d9c56b;
+
+    --c-beh: #f5c242;
+    --c-cog: #489dd0;
+    --c-bc:  #7eab55;
+    --c-emo: #de8344;
+    --c-int: #93358f;
+  }
+
+  .fam-scope{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .panel-intro h1{
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-weight: 400; font-style: italic;
+    font-size: 23px;
+    letter-spacing: 0.2px;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+  .panel-intro .eyebrow{
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .panel-intro p.lede{
+    max-width: 900px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 6px;
+  }
+  .panel-intro p.lede .k{ color: var(--ink); font-weight: 600; }
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap: 10px 22px;
+    margin: 26px 0 24px;
+    padding: 16px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .legend-item{ display:flex; align-items:center; gap:9px; font-size: 13px; color: var(--ink); }
+  .swatch{ width:13px; height:13px; border-radius:3px; flex:none; }
+
+  .tabs{
+    display:flex; flex-wrap:wrap; gap: 8px;
+    margin-bottom: 22px;
+  }
+  .tab{
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: all .12s ease;
+  }
+  .tab:hover{ color: var(--ink); border-color: #33405a; }
+  .tab.active{ color: #10131c; background: var(--accent); border-color: var(--accent); }
+  .tab .count{ opacity: 0.7; font-weight: 400; margin-left: 4px; }
+
+  .layout{ display:grid; grid-template-columns: 1fr 340px; gap: 26px; align-items:start; }
+  @media (max-width: 980px){ .layout{ grid-template-columns: 1fr; } }
+
+  .main-panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px 26px 20px;
+    overflow-x: auto;
+  }
+
+  .panel-title{
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--accent);
+    margin: 4px 0 2px;
+  }
+  .panel-sub{ font-size: 12.5px; color: var(--muted-2); margin: 0 0 18px; }
+  .panel-sub b{ color: var(--muted); font-weight: 600; }
+
+  table.heat{ border-collapse: collapse; font-size: 12px; }
+  table.heat th, table.heat td{ padding: 0; }
+
+  .colhead{
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    padding-bottom: 8px !important;
+    cursor: default;
+    height: 92px;
+    vertical-align: bottom;
+    user-select: none;
+    transition: color .12s ease;
+  }
+  .colhead:hover, .colhead.active{ color: var(--ink); font-weight: 700; }
+
+  .famhead td{
+    padding-top: 14px !important;
+    padding-bottom: 4px !important;
+    font-family: Georgia, serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--accent);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .rowlabel{
+    text-align: right;
+    padding: 0 12px 0 0 !important;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: color .12s ease;
+  }
+  .rowlabel:hover{ color: var(--ink); }
+  .rowlabel.pinned{ color: var(--accent); font-weight: 700; }
+  .rowlabel .nc{ color: var(--muted-2); font-weight: 400; }
+
+  .cell{
+    width: 21px; height: 21px;
+    border: 3px solid var(--panel);
+    background: #1a2030;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .cell.dim{ opacity: 0.32; }
+  .cell.colactive{ outline: 1px solid rgba(255,255,255,0.35); outline-offset: -1px; }
+
+  tr.rowtr{ cursor: pointer; }
+  tr.rowtr:hover .cell{ filter: brightness(1.12); }
+  tr.rowtr.pinned .cell{ filter: brightness(1.18); outline: 1px solid rgba(217,197,107,0.55); outline-offset: -1px; }
+  tr.rowtr.pinned .rowlabel{ color: var(--accent); }
+
+  .side{
+    position: sticky; top: 30px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px 22px;
+    min-height: 200px;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .side.locked{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(217,197,107,0.35);
+  }
+  .side-empty{ color: var(--muted-2); font-size: 13.5px; line-height: 1.7; }
+  .side-empty .hint{ display:block; margin-bottom: 14px; }
+  .side-empty b{ color: var(--muted); }
+
+  .badge{
+    display:inline-block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 999px; border: 1px solid currentColor;
+    margin-bottom: 16px;
+  }
+  .side h2{ font-family: Georgia, serif; font-weight: 700; font-size: 30px; margin: 0 0 2px; }
+  .side h3{ font-size: 16px; font-weight: 600; margin: 0 0 16px; color: var(--ink); }
+  .side .lbl{ font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted-2); margin: 0 0 6px; }
+  .side .def{ font-size: 13.5px; line-height: 1.65; color: #c7cbdb; margin-bottom: 20px; }
+
+  .stat-box{
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px;
+    padding: 13px 15px; margin-bottom: 12px;
+  }
+  .stat-box .stat-lbl{ font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .stat-box .stat-val{ font-size: 22px; font-weight: 700; color: var(--ink); }
+  .stat-box .stat-val small{ font-size: 13px; font-weight: 500; color: var(--muted); }
+
+  .arm-list{
+    margin-top: 4px;
+    border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  .arm-list .lbl{ margin-bottom: 10px; }
+  .arm-list ol{ margin:0; padding-left: 18px; }
+  .arm-list li{ font-size: 12.5px; line-height: 1.9; color: #c7cbdb; }
+
+  .comp-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom: 18px; }
+  .comp-tag{ font-size: 11px; padding: 4px 9px; border-radius: 6px; font-weight: 600; color: #10131c; }
+
+  .fam-scope footer{ margin-top: 40px; color: var(--muted-2); font-size: 12px; line-height: 1.7; }
+
+  ::-webkit-scrollbar{ width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb{ background: #2a3242; border-radius: 8px; }
+  ::-webkit-scrollbar-track{ background: transparent; }
+
+
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:#2a3242; border-radius:8px; }
+::-webkit-scrollbar-track{ background:transparent; }
+
+
+/* ---------- Adolescents vs Adults tab (scoped) ---------- */
+
+  .age-scope{
+    --bg: #0a0d14;
+    --panel: #11151f;
+    --panel-2: #161b28;
+    --line: #232a3a;
+    --ink: #e9ecf4;
+    --muted: #8890a4;
+    --muted-2: #5c6478;
+    --accent: #d9c56b;
+
+    --c-beh: #f5c242;
+    --c-cog: #489dd0;
+    --c-bc:  #7eab55;
+    --c-emo: #de8344;
+    --c-int: #93358f;
+  }
+
+  .age-scope{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .age-scope .panel-intro h1{
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-weight: 400; font-style: italic;
+    font-size: 23px;
+    letter-spacing: 0.2px;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+  .age-scope .panel-intro .eyebrow{
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .age-scope .panel-intro p.lede{
+    max-width: 900px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 6px;
+  }
+  .age-scope .panel-intro p.lede .k{ color: var(--ink); font-weight: 600; }
+
+  .age-scope .legend{
+    display:flex; flex-wrap:wrap; align-items:center; gap: 10px 22px;
+    margin: 26px 0 24px;
+    padding: 16px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .age-scope .legend-item{ display:flex; align-items:center; gap:9px; font-size: 13px; color: var(--ink); }
+  .age-scope .swatch{ width:13px; height:13px; border-radius:3px; flex:none; }
+  .age-scope .legend-sep{ width:1px; align-self:stretch; background: var(--line); }
+  .age-scope .legend-bar-sample{ width:30px; height:10px; border-radius:3px; flex:none; }
+  .age-scope .legend-bar-sample.ado{ opacity:0.38; border:1px dashed rgba(233,236,244,0.55); background:transparent; }
+  .age-scope .legend-bar-sample.adu{ opacity:1; }
+
+  .age-scope .layout{ display:grid; grid-template-columns: 1fr 340px; gap: 26px; align-items:start; }
+  @media (max-width: 980px){ .age-scope .layout{ grid-template-columns: 1fr; } }
+
+  .age-scope .main-panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px 26px 14px;
+  }
+
+  .age-scope .section-sub{ font-size: 12.5px; color: var(--muted-2); margin: 0 0 18px; }
+  .age-scope .section-sub b{ color: var(--muted); font-weight: 600; }
+
+  .age-domain-head{
+    font-family: Georgia, serif;
+    font-weight: 700;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    padding: 18px 0 8px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+  .age-domain-head:first-child{ padding-top: 2px; }
+
+  .age-row{
+    display:grid;
+    grid-template-columns: 96px 1fr;
+    gap: 16px;
+    align-items:center;
+    padding: 9px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .12s ease;
+  }
+  .age-row:hover, .age-row.pinned{ background: var(--panel-2); }
+  .age-row.pinned .age-abbr{ color: var(--accent); }
+
+  .age-label{ display:flex; flex-direction:column; gap:2px; }
+  .age-abbr{ font-size: 13px; font-weight: 700; color: var(--ink); }
+  .age-name{ font-size: 10.5px; color: var(--muted-2); }
+
+  .age-bars{ display:flex; flex-direction:column; gap:5px; }
+  .age-bar-row{ display:flex; align-items:center; gap:9px; }
+  .age-bar-tag{ width:30px; font-size: 10px; letter-spacing:0.05em; color: var(--muted-2); flex:none; }
+  .age-bar-track{ flex:1; height:13px; background:#1a2030; border-radius:4px; overflow:hidden; position:relative; }
+  .age-bar-fill{ height:100%; border-radius:4px; }
+  .age-bar-fill.ado{ opacity:0.5; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.18) 0 4px, transparent 4px 8px); }
+  .age-bar-pct{ width:44px; text-align:right; font-size: 11.5px; color: var(--muted); flex:none; }
+
+  .age-scope .side{
+    position: sticky; top: 30px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px 22px;
+    min-height: 200px;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .age-scope .side.locked{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(217,197,107,0.35);
+  }
+  .age-scope .side-empty{ color: var(--muted-2); font-size: 13.5px; line-height: 1.7; }
+  .age-scope .side-empty .hint{ display:block; margin-bottom: 14px; }
+  .age-scope .side-empty b{ color: var(--muted); }
+
+  .age-scope .badge{
+    display:inline-block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 999px; border: 1px solid currentColor;
+    margin-bottom: 16px;
+  }
+  .age-scope .side h2{ font-family: Georgia, serif; font-weight: 700; font-size: 30px; margin: 0 0 2px; }
+  .age-scope .side h3{ font-size: 16px; font-weight: 600; margin: 0 0 16px; color: var(--ink); }
+  .age-scope .side .lbl{ font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted-2); margin: 0 0 6px; }
+  .age-scope .side .def{ font-size: 13.5px; line-height: 1.65; color: #c7cbdb; margin-bottom: 20px; }
+
+  .age-scope .stat-box{
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px;
+    padding: 13px 15px; margin-bottom: 12px;
+  }
+  .age-scope .stat-box .stat-lbl{ font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .age-scope .stat-box .stat-val{ font-size: 22px; font-weight: 700; color: var(--ink); }
+  .age-scope .stat-box .stat-val small{ font-size: 13px; font-weight: 500; color: var(--muted); }
+
+  .age-scope .delta-box{
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px;
+    padding: 13px 15px; margin-bottom: 20px;
+  }
+  .age-scope .delta-box .stat-lbl{ font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .age-scope .delta-val{ font-size: 18px; font-weight: 700; }
+  .age-scope .delta-val.pos{ color: #7eab55; }
+  .age-scope .delta-val.neg{ color: #de8344; }
+  .age-scope .delta-val.flat{ color: var(--muted); }
+
+  .age-scope footer{ margin-top: 30px; color: var(--muted-2); font-size: 12px; line-height: 1.7; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="dash-header">
+    <button class="info-btn" id="infoBtn" type="button" aria-label="Sources and citations" aria-haspopup="dialog">i</button>
+    <p class="eyebrow">Bipolar Disorder &middot; Psychosocial Interventions</p>
+    <h1>Treatment Component Dashboard</h1>
+    <p class="lede">
+      An evidence-based taxonomy of <b>20 psychosocial treatment components</b>, grouped into <b>5 thematic domains</b>,
+      together with the empirical intervention-profile structure observed across <b>100 randomised treatment arms</b>
+      included in the review on Bipolar Disorder.
+    </p>
+  </div>
+
+  <div class="tabs-top" id="tabsTop">
+    <div class="tab-top active" data-tab="tax">Treatment Component Taxonomy</div>
+    <div class="tab-top" data-tab="intv">Intervention Profile Heatmap</div>
+    <div class="tab-top" data-tab="fam">Family Heatmap</div>
+    <div class="tab-top" data-tab="age">Adolescents vs Adults</div>
+  </div>
+
+  <div class="tabpane" id="pane-tax">
+    <div class="tax-scope">
+
+<div class="tax-intro">
+  <h1>Bipolar Disorder —<br>Psychosocial Treatment Component Taxonomy</h1>
+  <p>Hover the inner ring to explore thematic domains · hover the outer ring for definitions · click to lock/unlock the panel</p>
+</div>
+<div class="tax-layout">
+  <div id="tax-chart-wrap">
+    <div id="tax-center-label">
+      <div id="tax-center-title">Bipolar<br>Treatment</div>
+    </div>
+  </div>
+  <div id="tax-info-panel">
+    <div id="tax-lock-badge">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <rect x="2" y="5" width="8" height="6" rx="1.5" fill="currentColor" opacity="0.8"/>
+        <path d="M4 5V3.5a2 2 0 1 1 4 0V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      </svg>
+      <button id="tax-unlock-btn" title="Unlock">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div id="tax-idle-msg" class="panel-idle">
+      <strong>How to explore</strong>
+      Hover the <em>inner ring</em> to see a thematic domain and its components.<br><br>
+      Hover the <em>outer ring</em> to see a component's full name, definition, and protocol elements.<br><br>
+      <strong style="color:var(--accent)">Click</strong> a segment to lock the panel and scroll the content.
+    </div>
+    <div id="tax-cp-panel" class="cp">
+      <span class="cp-tag" id="tax-cp-tag"></span>
+      <div class="cp-abbr" id="tax-cp-abbr"></div>
+      <div class="cp-full" id="tax-cp-full"></div>
+      <div id="tax-cp-body"></div>
+    </div>
+    <div id="tax-gp-panel" class="gp">
+      <div class="gp-title" id="tax-gp-title"></div>
+      <div class="gp-members" id="tax-gp-members"></div>
+    </div>
+  </div>
+</div>
+
+
+    </div>
+  </div>
+
+  <div class="tabpane" id="pane-intv" hidden>
+    <div class="intv-scope">
+<div class="panel-intro">
+    <p class="eyebrow">Bipolar Disorder &middot; Psychosocial Interventions</p>
+    <h1>Intervention Component &amp; Profile Heatmap</h1>
+    <p class="lede">
+      An empirical map of <span class="k">20 psychosocial treatment components</span>, grouped into
+      <span class="k">5 thematic domains</span>, observed across <span class="k">100 randomised treatment arms</span>.
+      Combining components arm-by-arm yields <span class="k">94 unique intervention profiles</span> &mdash;
+      <span class="k">4 shared by two or more arms</span>, and <span class="k">90 unique to a single arm</span>.
+    </p>
+    <p class="lede">Hover a column to see the component's definition and prevalence. Hover or click a row to see which trial arms share that exact profile.</p>
+  </div>
+
+  <div class="legend" id="intv-legend"></div>
+
+  <div class="layout">
+    <div class="main-panel" id="intv-mainPanel">
+
+      <div class="section-title">Multi-arm profiles</div>
+      <p class="section-sub"><b id="intv-nMulti"></b> profiles represented by &ge;2 arms &middot; ordered by N<sub>a</sub> (number of arms)</p>
+      <div id="intv-multiTableHolder"></div>
+
+      <div class="section-title" style="margin-top:38px;">Single-arm profiles</div>
+      <p class="section-sub"><b id="intv-nSingle"></b> profiles represented by a single arm &middot; ordered by profile ID (P5&ndash;P94)</p>
+      <div id="intv-singleTableHolder"></div>
+
+    </div>
+
+    <aside class="side" id="intv-side">
+      <div class="side-empty" id="intv-sideEmpty">
+        <span class="hint"><b>Hover a column label</b> to see a component's full name, definition, and how often it appears across arms and profiles.</span>
+        <span class="hint"><b>Hover a row label</b> to preview the arms sharing that profile.</span>
+        <span class="hint"><b>Click a row label</b> to pin the panel open and scroll the full arm list.</span>
+      </div>
+      <div id="intv-sideContent" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <footer>
+    Data derived from the extraction of macro-level components (column L) for each of the 100 treatment arms included in the Bipolar Disorder review.
+    N<sub>c</sub> = number of components present in the profile &middot; N<sub>a</sub> = number of treatment arms represented by the profile.
+  </footer>
+    </div>
+  </div>
+
+  <div class="tabpane" id="pane-fam" hidden>
+    <div class="fam-scope">
+<div class="panel-intro">
+    <p class="eyebrow">Bipolar Disorder &middot; Psychosocial Interventions</p>
+    <h1>Intervention Family Heatmaps</h1>
+    <p class="lede">
+      The same <span class="k">94 unique intervention profiles</span> across <span class="k">100 treatment arms</span>,
+      now organised by <span class="k">intervention family</span> (from the study's primary and secondary family
+      classification) instead of by arm count. Multi-family combinations are nested under their reference family.
+    </p>
+    <p class="lede">Hover a column to see the component's definition and prevalence. Hover or click a row to see which trial arms share that profile.</p>
+  </div>
+
+  <div class="legend" id="fam-legend"></div>
+
+  <div class="tabs" id="fam-tabs"></div>
+
+  <div class="layout">
+    <div class="main-panel" id="fam-mainPanel">
+      <div class="panel-title" id="fam-panelTitle"></div>
+      <p class="panel-sub" id="fam-panelSub"></p>
+      <div id="fam-tableHolder"></div>
+    </div>
+
+    <aside class="side" id="fam-side">
+      <div class="side-empty" id="fam-sideEmpty">
+        <span class="hint"><b>Hover a column label</b> to see a component's full name, definition, and how often it appears across arms and profiles.</span>
+        <span class="hint"><b>Hover a row label</b> to preview the arms sharing that profile.</span>
+        <span class="hint"><b>Click a row label</b> to pin the panel open and scroll the full arm list.</span>
+      </div>
+      <div id="fam-sideContent" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <footer>
+    Data derived from the extraction of macro-level components (column L) and the intervention family classification (columns AF/AG) for each of the 100 treatment arms included in the Bipolar Disorder review.
+    N<sub>c</sub> = number of components present in the profile &middot; N<sub>a</sub> = number of treatment arms represented by the profile.
+  </footer>
+    </div>
+  </div>
+
+  <div class="tabpane" id="pane-age" hidden>
+    <div class="age-scope">
+<div class="panel-intro">
+    <p class="eyebrow">Bipolar Disorder &middot; Psychosocial Interventions</p>
+    <h1>Component Prevalence &mdash; Adolescents vs Adults</h1>
+    <p class="lede">
+      Prevalence of each of the <span class="k">20 psychosocial treatment components</span> across
+      <span class="k" id="age-nAdoHeader"></span> adolescent treatment arms compared with
+      <span class="k" id="age-nAduHeader"></span> adult treatment arms, grouped into the same
+      <span class="k">5 thematic domains</span> used throughout this dashboard.
+    </p>
+    <p class="lede">Hover or click a component to see its full definition and the exact counts for each age group. With only 7 adolescent arms, each one shifts the adolescent percentage by &asymp;14 points &mdash; read those figures as indicative, not precise.</p>
+  </div>
+
+  <div class="legend" id="age-legend"></div>
+
+  <div class="layout">
+    <div class="main-panel" id="age-mainPanel">
+      <p class="section-sub">Solid bar = adults &middot; hatched bar = adolescents &middot; components ordered by domain, as in the other tabs.</p>
+      <div id="age-rowsHolder"></div>
+    </div>
+
+    <aside class="side" id="age-side">
+      <div class="side-empty" id="age-sideEmpty">
+        <span class="hint"><b>Hover a component</b> to see its full name, definition, and domain.</span>
+        <span class="hint"><b>Hover or click</b> to see the exact arm counts and percentages for adolescents and adults.</span>
+        <span class="hint"><b>Click</b> again to pin the panel open.</span>
+      </div>
+      <div id="age-sideContent" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <footer>
+    Data derived from the age-stratified extraction of macro-level components for each treatment arm (adolescents_data / adults_data), Bipolar Disorder review.
+    % = share of treatment arms in that age group containing the component.
+  </footer>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DATA — updated from Taxonomy_BP_FINAL_19MAY26.docx
+// ─────────────────────────────────────────────────────────────────────────────
+const groups = [
+  { id:0, label:"Common Factors",   color:"#7eab55", members:["TA","CF","PSE","GOAL","RP"] },
+  { id:1, label:"Behavioural",      color:"#f5c242", members:["BEH","CRI","REL","SG","PSS","SM"] },
+  { id:2, label:"Cognitive",        color:"#489dd0", members:["COG","NT","MIND"] },
+  { id:3, label:"Interpersonal",    color:"#93358f", members:["INT","FAM","GP"] },
+  { id:4, label:"Intrapersonal",    color:"#de8344", members:["AMB","ID","EMO"] },
+];
+
+const components = [
+  // ── BEHAVIOURAL ───────────────────────────────────────────────────────────
+  { abbr:"BEH", full:"Behavioural Activation and Modification",
+    def:"Modifying maladaptive behaviour patterns while promoting healthier ones through practice, rehearsal, and real-life exercises. Structured behavioural techniques such as activity scheduling, exposure (in-vivo and imaginative), behavioural experiments, and stimulus control are employed, together with identification and plan of personal life goals beyond the therapy itself. These approaches aim to both increase engagement in meaningful and rewarding activities during depressive states (behavioural activation) and regulate or reduce excessive stimulation during hypomanic or manic episodes, supporting overall mood stability.",
+    tags:["activity scheduling","behavioural activation","behavioural experiments","behavioural modification","exposure (in-vivo or imaginative)","stimulus control/contingency management","develop routines for sleep and activities","functional skills/autonomy enhancement","life goal setting"] },
+  { abbr:"CRI", full:"Crisis Management",
+    def:"Managing crises (i.e., suicidal, manic episodes, presentation to emergency departments) by establishing a rescue plan for acute episodes and by adding extra family or individual crisis sessions as needed. In some cases, availability of a 24-hour on-call service is provided.",
+    tags:["crisis management plan","crisis management sessions","address and monitor suicidal risk"] },
+  { abbr:"REL", full:"Relaxation",
+    def:"Teaching and practicing relaxation strategies, such as breathing exercises (e.g., diaphragmatic breathing training) and progressive muscular relaxation training (e.g., Jacobson's progressive muscle relaxation, body scan), with the aim to achieve a physiological reduction of tension.",
+    tags:["relaxation education","relaxation practice"] },
+  { abbr:"SG", full:"Skills Generalization",
+    def:"Systematic assignment of specific tasks between sessions (i.e. homework) with the aim of enhancing information, skills learning and generalization. At the start of each session, homework is revised and discussed with the patient. This can be also complemented with in-session exercises and experiential practice (e.g., reflection worksheets, guided skills application) taking place individually or with peers during therapy sessions, to facilitate consolidation and transfer of new learned skills.",
+    tags:["homework","in-session exercises"] },
+
+  // ── BEHAVIOURAL & COGNITIVE ───────────────────────────────────────────────
+  { abbr:"MIND", full:"Mindfulness",
+    def:"Learning and practicing mindfulness skills to develop a mindful attitude, based on the radical acceptance of reality, on a nonjudgmental stance and on self-compassion. Both meditation and mindfulness exercises (e.g., how to be mindful in daily activities), often with an additional focus on body awareness.",
+    tags:["acceptance","meditation/mindfulness practice","mindfulness skills"] },
+  { abbr:"PSS", full:"Problem-Solving",
+    def:"Developing practical problem-solving to effectively manage daily personal and interpersonal challenges, as well as different phases of the illness. This involves a structured approach of identifying problems, setting achievable goals, generating and selecting solutions, implementing them, and evaluating outcomes.",
+    tags:["problem-solving skills"] },
+  { abbr:"RP", full:"Relapse Prevention",
+    def:"Teaching patients to identify and recognize internal and external triggers ('relapse signature'), monitor symptoms, as well as develop and maintain strategies to address vulnerabilities and prevent worsening or resurfacing of symptoms into full-blown episodes, also dealing with the end of treatment. Specific structured action plans could be developed, such as activity plans (mood management plan, stay well plan) and/or \"relapse drill\" plans to cope with prodromal signs. In addition, identifying and strengthening social support networks from family, friends, and professionals, is a crucial aspect.",
+    tags:["relapse prevention","relapse prevention plan","social support networks"] },
+  { abbr:"SM", full:"Self-Monitoring",
+    def:"Teaching patients to observe and monitor their behaviours (habits, activities, routines), emotions (mood), cognitions (thoughts) and symptoms, by applying tools such as diary cards, mood and life charts, to increase self and illness awareness.",
+    tags:["behavioural insight","illness awareness","self-monitoring"] },
+
+  // ── COGNITIVE ─────────────────────────────────────────────────────────────
+  { abbr:"COG", full:"Cognitive Restructuring",
+    def:"Identifying cognitive distortions and biases, understanding their role in perpetuating the symptoms, and modifying them. It includes working on personal efficacy by challenging invalidating cognitions and unhelpful illness-related beliefs, also by targeting memory processes and maladaptive mental imagery and by developing more positive self-statements. Patients can also be trained to observe their cognitive process and/or to create distance between themselves and their thoughts (meta-cognition).",
+    tags:["cognitive biases learning/modification","cognitive modification","cognitive restructuring","meta-cognition","imagery rescripting","meta-cognitive imagery","self-efficacy beliefs"] },
+  { abbr:"CF", full:"Case Formulation",
+    def:"Developing a comprehensive understanding of the patients' personal characteristics and symptoms, as well as a hypothetical model of the dynamics between causes, precipitants and maintaining factors influencing the clinical presentation. Clinical and diagnostic assessment is addressed by taking the patient's history, inquiring about symptoms, reviewing previous episodes, prodromes and treatments, identifying relevant core beliefs/schemas/conflicts, functioning issues and coping strategies, examining patient's understanding of the disorder, and identifying the target problem area. Functional analysis can be applied as a strategy to identify motivational conditions, antecedents, consequences and concomitant behaviours.",
+    tags:["clinical assessment","case formulation","functional analysis"] },
+  { abbr:"NT", full:"Neurocognitive Training",
+    def:"Addressing neurocognitive issues to improve attention in everyday situations, manage memory deficits and enhance executive dysfunctions (e.g., planning and establishing priorities), by teaching practical skills and using computer or face-to-face training on neurocognitive tasks.",
+    tags:["neurocognitive training (attention/memory/executive functions)","cognitive tasks/exercises"] },
+  { abbr:"PSE", full:"Psychoeducation",
+    def:"Providing information to patients and/or family members, either individually or in group format, to increase their understanding of the disorder in terms of symptoms, causes and consequences, risks and protective factors, as well as for neurocognitive and emotional aspects. It also involves explaining the treatment rationale and the specific therapy model, and psychoeducational reading materials (e.g. book/workbook/written summary of sessions) are often provided. In addition, specific psychoeducational sessions are focused on health-related topics (i.e., substance use, health-related issues, self-care strategies, pregnancy and genetic counselling) and issues related to medication adherence and management of side effects. Emphasis is placed on sleep education, addressing the stability of sleep-wake cycles through sleep management strategies, good sleep hygiene practices, and regular sleep timing.",
+    tags:["psychoeducation","psychoeducation (therapy model)","family psychoeducation","psychoeducational reading materials","health education"] },
+  { abbr:"GOAL", full:"Goal Setting",
+    def:"A process in which the therapist and the patient collaboratively identify and agree on clear goals for the therapy, also by developing a treatment contract and setting the agenda for each session (i.e., contents, goals, activities).",
+    tags:["therapy goal setting","agenda","treatment contract"] },
+
+  // ── INTRA- & INTERPERSONAL ────────────────────────────────────────────────
+  { abbr:"AMB", full:"Address Ambivalence and Motivation",
+    def:"Strengthening motivation to change and adherence to therapy by addressing ambivalence, resistances and denial, together with fostering acceptance of the disorder and need for treatment. This could include regular telephone contact and coaching to support participants' engagement in the therapy.",
+    tags:["address ambivalence","address resistances and denial","coaching for therapy adherence","motivational enhancement"] },
+  { abbr:"TA", full:"Therapeutic Relationship/Alliance",
+    def:"Establishing a collaborative environment and relationship between the patient and the therapist and, in case of groups, by setting rules for trust and confidentiality. The therapeutic relationship is used to support and validate the patient's emotions, thoughts, and behaviours through interventions such as validation, provision of praise, feedback and encouragement, instillation of hope in the treatment process. In some cases, therapists also work on transference and their countertransference.",
+    tags:["therapeutic alliance","setting group rules (trust/confidentiality)","expressive therapeutic intervention","therapist support","psychological support","transference and countertransference","validation"] },
+  { abbr:"INT", full:"Interpersonal Skills",
+    def:"Helping patients to improve the quality of their relationships by enhancing interpersonal skills. It consists in the resolution of current interpersonal problems and in the prevention of future ones, by targeting unresolved grief, disputes, role transitions, and interpersonal deficits. It is also important to foster consistency in social rhythms and to strengthen the 'theory of mind'. It is important to train in verbal and non-verbal communication skills such as assertiveness, active listening, giving and receiving feedback, asking for favours and requesting changes in each other's behaviours, also through role-playing exercises.",
+    tags:["interpersonal functioning","theory of mind/social cognition","assertiveness training","communication skills training","social skills training","role-playing","social rhythms regularization"] },
+  { abbr:"FAM", full:"Family Interactions",
+    def:"Involvement of significant others in the therapy, i.e., close family members (spouses, parents, siblings) or relatives and friends. In addition, the family system can be included in the therapeutic process, by identifying and addressing family problems, focusing on interactions and dynamics, managing emotional and relational conflicts, and enhancing communication skills among family members.",
+    tags:["address family dynamics","family involvement","involvement of significant others"] },
+  { abbr:"ID", full:"Identity and Self-Esteem",
+    def:"Helping patients to develop a more balanced sense of identity, addressing self-esteem issues, self-criticism and perfectionism, and working on self-acceptance and self-kindness. This may include enhance strengths and resources, develop resilience, and build a more coherent view of the self guided by personal values. It also involves addressing long-term personal and social vulnerabilities resulting from the disorder, focusing on the individual traumas, losses, and adjustments, especially in terms of stigma, guilt, and grief (e.g., 'grief for the lost healthy self').",
+    tags:["self-esteem","strengths/resilience development","work on identity","address grief","address stigma/guilt/grief","impact of stigma"] },
+  { abbr:"GP", full:"Group Processes",
+    def:"The ongoing development of the interpersonal context within a group that shape both participants' experiences and treatment outcomes. It mainly consists in cohesion, climate, members' self-disclosure, interpersonal feedback, interpersonal learning, peer support, and empathy. Group leaders play a crucial role in actively influencing these processes, addressing underlying psychosocial processes such as roles, power and conflicts and fostering hope and positive emotional bonds.",
+    tags:["experience sharing","group climate/cohesion","interpersonal learning","peer support"] },
+
+  // ── EMOTIONAL ─────────────────────────────────────────────────────────────
+  { abbr:"EMO", full:"Emotion Recognition and Regulation",
+    def:"The ability to access, identify, label, and express emotions, recognizing emotional triggers, and developing skills to manage and tolerate emotional states to reduce reactivity and vulnerability while promoting more adaptive responses. This includes learning and applying practical strategies to manage ongoing stressors, regulate distress, and effectively navigate challenging situations.",
+    tags:["emotion awareness and regulation","emotion regulation","identify and modify emotional schemas","stress management","distress tolerance training"] },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LOOKUP & ATTACH
+// ─────────────────────────────────────────────────────────────────────────────
+const compMap = {};
+components.forEach(c => compMap[c.abbr] = c);
+groups.forEach(g => { g.components = g.members.map(a => compMap[a]).filter(Boolean); });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CHART
+// ─────────────────────────────────────────────────────────────────────────────
+const W=620, H=620, CX=W/2, CY=H/2;
+const HOLE=88, GRP_IN=HOLE+2, GRP_OUT=GRP_IN+100, CMP_IN=GRP_OUT+6, CMP_OUT=CMP_IN+100;
+const GAP_GRP=0.012, GAP_CMP=0.008;
+
+const svg = d3.select("#tax-chart-wrap").append("svg").attr("width",W).attr("height",H);
+svg.on("click", () => { if (locked) unlockPanel(); });
+const root = svg.append("g").attr("transform",`translate(${CX},${CY})`);
+const defs = svg.append("defs");
+
+const arcGrp  = d3.arc().innerRadius(GRP_IN).outerRadius(GRP_OUT).padAngle(GAP_GRP).cornerRadius(3);
+const arcComp = d3.arc().innerRadius(CMP_IN).outerRadius(CMP_OUT).padAngle(GAP_CMP).cornerRadius(3);
+
+const total = groups.reduce((s,g)=>s+g.members.length,0);
+let angle = 0;
+const innerArcs = groups.map(g => {
+  const span=(g.members.length/total)*2*Math.PI;
+  const sa=angle, ea=angle+span; angle+=span;
+  return {grp:g,sa,ea,span};
+});
+
+const outerArcs = [];
+innerArcs.forEach(ia => {
+  const span=(ia.ea-ia.sa)/ia.grp.members.length;
+  ia.grp.components.forEach((comp,i)=>{
+    const sa=ia.sa+i*span, ea=sa+span;
+    outerArcs.push({comp,grp:ia.grp,sa,ea,span});
+  });
+});
+
+// ── GROUP RING ───────────────────────────────────────────────────────────────
+innerArcs.forEach((d,gi)=>{
+  root.append("path").attr("class","grp-arc").datum(d)
+    .attr("d", arcGrp({startAngle:d.sa,endAngle:d.ea}))
+    .attr("fill",d.grp.color).attr("opacity",0.72)
+    .attr("stroke","#0d1018").attr("stroke-width",1)
+    .on("mouseenter",function(e,dd){ if(locked)return; d3.select(this).attr("opacity",1); showGroup(dd.grp); })
+    .on("mouseleave",function(){ if(locked)return; d3.select(this).attr("opacity",0.72); showIdle(); });
+
+  const {sa,ea,span}=d, midA=(sa+ea)/2, ringMid=(GRP_IN+GRP_OUT)/2;
+
+  const manualLines = {
+    "Common Factors": ["Factors","Common"], // first item = inner line; on this right-hand arc the outer line reads on top, so "Common" is above "Factors"
+  };
+  const words = d.grp.label.split(" ");
+  const maxCPL = Math.max(5,Math.floor((span*ringMid)/7));
+  const lines = manualLines[d.grp.label] || (()=>{
+    const ls=[]; let cur="";
+    words.forEach(w=>{ if(!cur){cur=w;return;} if((cur+" "+w).length<=maxCPL) cur+=" "+w; else{ls.push(cur);cur=w;} });
+    if(cur) ls.push(cur); return ls;
+  })();
+
+  const lineSpacing=14, halfSpan=(lines.length-1)/2;
+  const offsets=lines.map((_,i)=>(i-halfSpan)*lineSpacing);
+  const flip = midA>Math.PI/2 && midA<3*Math.PI/2;
+  const tPad=GAP_GRP+0.03, angA=sa+tPad, angB=ea-tPad;
+  const largeArc=Math.abs(angB-angA)>Math.PI?1:0;
+  const rOff = flip ? offsets.map(o=>-o) : offsets;
+  const renderLines = flip ? [...lines].reverse() : lines;
+
+  renderLines.forEach((lineText,li)=>{
+    const r=ringMid+(flip?-rOff[li]:rOff[li]);
+    const pid=`gpth${gi}_${li}`;
+    let dp;
+    if(flip){
+      const x1=Math.sin(angA)*r,y1=-Math.cos(angA)*r,x2=Math.sin(angB)*r,y2=-Math.cos(angB)*r;
+      dp=`M ${x2} ${y2} A ${r} ${r} 0 ${largeArc} 0 ${x1} ${y1}`;
+    } else {
+      const x1=Math.sin(angA)*r,y1=-Math.cos(angA)*r,x2=Math.sin(angB)*r,y2=-Math.cos(angB)*r;
+      dp=`M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
+    }
+    defs.append("path").attr("id",pid).attr("d",dp);
+    const arcLen=span*r, raw=arcLen/(lineText.length*0.58);
+    const minSz=8;
+    const fs=Math.min(16,Math.max(minSz,raw));
+    root.append("text").attr("pointer-events","none")
+      .append("textPath").attr("href",`#${pid}`).attr("startOffset","50%")
+      .attr("text-anchor","middle").attr("dominant-baseline","middle")
+      .attr("fill","#fff").attr("font-family","DM Sans")
+      .attr("font-size",`${fs}px`).attr("font-weight","700")
+      .attr("letter-spacing","0.01em").text(lineText);
+  });
+});
+
+// ── COMPONENT RING ───────────────────────────────────────────────────────────
+outerArcs.forEach(d=>{
+  root.append("path").attr("class","comp-arc").datum(d)
+    .attr("d", arcComp({startAngle:d.sa,endAngle:d.ea}))
+    .attr("fill",d.grp.color).attr("opacity",0.52)
+    .attr("stroke","#0d1018").attr("stroke-width",1)
+    .on("mouseenter",function(e,dd){ if(locked)return; d3.select(this).attr("opacity",0.88); showComp(dd.comp,dd.grp); })
+    .on("mouseleave",function(){ if(locked)return; d3.select(this).attr("opacity",0.52); showIdle(); })
+    .on("click",function(e,dd){
+      e.stopPropagation();
+      if(locked && lockedArc===this){ unlockPanel(); }
+      else {
+        locked=true; lockedArc=this;
+        d3.selectAll("path.comp-arc").attr("opacity",0.52);
+        d3.select(this).attr("opacity",1);
+        document.getElementById("tax-info-panel").classList.add("locked");
+        document.getElementById("tax-lock-badge").classList.add("on");
+        showComp(dd.comp,dd.grp);
+      }
+    });
+
+  const midA=(d.sa+d.ea)/2, lR=(CMP_IN+CMP_OUT)/2;
+  const lx=Math.sin(midA)*lR, ly=-Math.cos(midA)*lR;
+  const deg=(midA*180/Math.PI)-90;
+  root.append("text").attr("x",lx).attr("y",ly)
+    .attr("transform",`rotate(${deg},${lx},${ly})`)
+    .attr("text-anchor","middle").attr("dominant-baseline","middle")
+    .attr("fill","#fff").attr("font-size","11px")
+    .attr("font-family","DM Sans").attr("font-weight","600")
+    .attr("pointer-events","none").attr("opacity",0.95)
+    .text(d.comp.abbr);
+});
+
+// ── CENTER ───────────────────────────────────────────────────────────────────
+root.append("circle").attr("r",HOLE).attr("fill","#151922").attr("stroke","#1f2535").attr("stroke-width",1.5);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PANEL LOGIC
+// ─────────────────────────────────────────────────────────────────────────────
+let locked=false, lockedArc=null;
+
+function unlockPanel(){
+  locked=false; lockedArc=null;
+  document.getElementById("tax-info-panel").classList.remove("locked");
+  document.getElementById("tax-lock-badge").classList.remove("on");
+  d3.selectAll("path.comp-arc").attr("opacity",0.52);
+  showIdle();
+}
+function hideAll(){
+  document.getElementById("tax-idle-msg").style.display="none";
+  document.getElementById("tax-cp-panel").classList.remove("on");
+  document.getElementById("tax-gp-panel").classList.remove("on");
+}
+function showIdle(){
+  document.getElementById("tax-idle-msg").style.display="";
+  document.getElementById("tax-cp-panel").classList.remove("on");
+  document.getElementById("tax-gp-panel").classList.remove("on");
+  document.getElementById("tax-center-title").innerHTML="Bipolar<br>Treatment";
+}
+function showComp(comp,grp){
+  hideAll();
+  document.getElementById("tax-cp-panel").classList.add("on");
+  document.getElementById("tax-center-title").textContent=comp.abbr;
+  const tag=document.getElementById("tax-cp-tag");
+  tag.textContent=grp.label; tag.style.background=grp.color+"22"; tag.style.color=grp.color;
+  const abbr=document.getElementById("tax-cp-abbr");
+  abbr.textContent=comp.abbr; abbr.style.color=grp.color;
+  document.getElementById("tax-cp-full").textContent=comp.full;
+  const body=document.getElementById("tax-cp-body"); body.innerHTML="";
+  const lbl=document.createElement("div"); lbl.className="sec-label"; lbl.textContent="Definition"; body.appendChild(lbl);
+  const def=document.createElement("div"); def.className="cp-def"; def.textContent=comp.def; body.appendChild(def);
+  const ex=document.createElement("div"); ex.className="cp-examples";
+  const exLbl=document.createElement("div"); exLbl.className="sec-label"; exLbl.textContent="Protocol elements"; ex.appendChild(exLbl);
+  const tags=document.createElement("div"); tags.className="tags";
+  comp.tags.forEach(t=>{ const el=document.createElement("div"); el.className="tag"; el.textContent=t; tags.appendChild(el); });
+  ex.appendChild(tags); body.appendChild(ex);
+  document.getElementById("tax-info-panel").scrollTop=0;
+}
+function showGroup(grp){
+  hideAll();
+  document.getElementById("tax-gp-panel").classList.add("on");
+  document.getElementById("tax-center-title").innerHTML=grp.label.replace(" & ","<br>&<br>");
+  const title=document.getElementById("tax-gp-title"); title.textContent=grp.label; title.style.color=grp.color;
+  const membersEl=document.getElementById("tax-gp-members"); membersEl.innerHTML="";
+  grp.components.forEach(comp=>{
+    const row=document.createElement("div"); row.className="gp-member";
+    row.style.borderColor=grp.color+"44"; row.style.background=grp.color+"0e";
+    row.innerHTML=`<span class="gp-abbr-text" style="color:${grp.color}">${comp.abbr}</span><span class="gp-name">${comp.full}</span>`;
+    row.addEventListener("mouseenter",()=>{ if(!locked) showComp(comp,grp); });
+    membersEl.appendChild(row);
+  });
+}
+showIdle();
+
+document.getElementById('tax-unlock-btn').addEventListener('click', unlockPanel);
+})();
+</script>
+<script>
+(function(){
+
+const DATA = {"n_arms_total": 100, "n_profiles_total": 94, "n_multi": 4, "n_single": 90, "columns": ["TA", "CF", "PSE", "GOAL", "RP", "BEH", "CRI", "REL", "SG", "PSS", "SM", "COG", "NT", "MIND", "INT", "FAM", "GP", "AMB", "ID", "EMO"], "col_stats": {"BEH": {"full_name": "Behavioural activation and modification", "definition": "Activity scheduling, behavioural routines, and structured activation to counter withdrawal, avoidance, or dysregulated routines.", "domain": "Behavioural domain", "n_arms": 65, "pct_arms": 65.0, "n_profiles": 61, "pct_profiles": 64.9}, "CRI": {"full_name": "Crisis management", "definition": "Plan ahead for warning signs and emergencies, including safety planning and steps to take during a crisis or relapse.", "domain": "Behavioural domain", "n_arms": 23, "pct_arms": 23.0, "n_profiles": 19, "pct_profiles": 20.2}, "REL": {"full_name": "Relaxation", "definition": "Techniques such as progressive muscle relaxation or breathing exercises to reduce physiological arousal.", "domain": "Behavioural domain", "n_arms": 17, "pct_arms": 17.0, "n_profiles": 17, "pct_profiles": 18.1}, "SG": {"full_name": "Skills generalization", "definition": "Support transferring skills learned in session to daily life through practice, homework, or real-world rehearsal.", "domain": "Behavioural domain", "n_arms": 49, "pct_arms": 49.0, "n_profiles": 47, "pct_profiles": 50.0}, "MIND": {"full_name": "Mindfulness", "definition": "Present-moment awareness practices used to reduce reactivity and support emotional regulation.", "domain": "Cognitive domain", "n_arms": 14, "pct_arms": 14.0, "n_profiles": 14, "pct_profiles": 14.9}, "PSS": {"full_name": "Problem-solving", "definition": "Teach a structured approach to defining problems, generating options, and selecting/evaluating solutions.", "domain": "Behavioural domain", "n_arms": 43, "pct_arms": 43.0, "n_profiles": 41, "pct_profiles": 43.6}, "RP": {"full_name": "Relapse prevention", "definition": "Identify early warning signs and triggers, and build a personalised plan to prevent or manage relapse.", "domain": "Common factors", "n_arms": 80, "pct_arms": 80.0, "n_profiles": 74, "pct_profiles": 78.7}, "SM": {"full_name": "Self-monitoring", "definition": "Track mood, symptoms, sleep, or behaviour over time, often via diaries or structured logs.", "domain": "Behavioural domain", "n_arms": 67, "pct_arms": 67.0, "n_profiles": 62, "pct_profiles": 66.0}, "CF": {"full_name": "Case formulation", "definition": "A shared, individualised understanding of how the person's difficulties developed and are maintained, used to guide treatment.", "domain": "Common factors", "n_arms": 49, "pct_arms": 49.0, "n_profiles": 44, "pct_profiles": 46.8}, "COG": {"full_name": "Cognitive restructuring", "definition": "Identify and challenge unhelpful thoughts and beliefs, building more balanced and adaptive ways of thinking.", "domain": "Cognitive domain", "n_arms": 36, "pct_arms": 36.0, "n_profiles": 36, "pct_profiles": 38.3}, "GOAL": {"full_name": "Goal setting", "definition": "Set concrete, individualised treatment goals and track progress toward them across sessions.", "domain": "Common factors", "n_arms": 34, "pct_arms": 34.0, "n_profiles": 30, "pct_profiles": 31.9}, "NT": {"full_name": "Neurocognitive training", "definition": "Structured exercises targeting attention, memory, and executive function.", "domain": "Cognitive domain", "n_arms": 5, "pct_arms": 5.0, "n_profiles": 5, "pct_profiles": 5.3}, "PSE": {"full_name": "Psychoeducation", "definition": "Provide information about the condition, its course, and its treatment to the person and/or their family.", "domain": "Common factors", "n_arms": 94, "pct_arms": 94.0, "n_profiles": 88, "pct_profiles": 93.6}, "EMO": {"full_name": "Emotion recognition and regulation", "definition": "Recognise, label, and regulate emotional states, building tolerance for distress and reducing emotional reactivity.", "domain": "Intrapersonal domain", "n_arms": 41, "pct_arms": 41.0, "n_profiles": 40, "pct_profiles": 42.6}, "AMB": {"full_name": "Address ambivalence and motivation", "definition": "Explore and resolve mixed feelings about change, treatment adherence, or recovery, strengthening the person's own motivation to engage.", "domain": "Intrapersonal domain", "n_arms": 40, "pct_arms": 40.0, "n_profiles": 35, "pct_profiles": 37.2}, "FAM": {"full_name": "Family interactions", "definition": "Involve family members or carers in treatment: psychoeducation, communication training, and reducing expressed emotion.", "domain": "Interpersonal domain", "n_arms": 33, "pct_arms": 33.0, "n_profiles": 32, "pct_profiles": 34.0}, "GP": {"full_name": "Group processes", "definition": "Use the dynamics of a therapy group itself (peer feedback, shared experience, mutual support) as a change mechanism.", "domain": "Interpersonal domain", "n_arms": 22, "pct_arms": 22.0, "n_profiles": 21, "pct_profiles": 22.3}, "ID": {"full_name": "Identity and self-esteem", "definition": "Work on self-esteem, self-image, and personal identity, especially as shaped by the illness experience.", "domain": "Intrapersonal domain", "n_arms": 36, "pct_arms": 36.0, "n_profiles": 32, "pct_profiles": 34.0}, "INT": {"full_name": "Interpersonal skills", "definition": "Build skills for clear communication, assertiveness, and navigating interpersonal conflict.", "domain": "Interpersonal domain", "n_arms": 43, "pct_arms": 43.0, "n_profiles": 39, "pct_profiles": 41.5}, "TA": {"full_name": "Therapeutic relationship/alliance", "definition": "Focused, deliberate use of the therapeutic relationship itself as a vehicle for change.", "domain": "Common factors", "n_arms": 56, "pct_arms": 56.0, "n_profiles": 52, "pct_profiles": 55.3}}, "domain_map": {"TA": "Common factors", "CF": "Common factors", "PSE": "Common factors", "GOAL": "Common factors", "RP": "Common factors", "BEH": "Behavioural domain", "CRI": "Behavioural domain", "REL": "Behavioural domain", "SG": "Behavioural domain", "PSS": "Behavioural domain", "SM": "Behavioural domain", "COG": "Cognitive domain", "NT": "Cognitive domain", "MIND": "Cognitive domain", "INT": "Interpersonal domain", "FAM": "Interpersonal domain", "GP": "Interpersonal domain", "AMB": "Intrapersonal domain", "ID": "Intrapersonal domain", "EMO": "Intrapersonal domain"}, "multi_profiles": [{"Na": 4, "Nc": 11, "components": ["AMB", "BEH", "CF", "CRI", "GOAL", "ID", "INT", "PSE", "RP", "SM", "TA"], "arms": ["Frank  2005 \u2013 ICM + IPSRT", "Frank  2005 \u2013 IPSRT + ICM", "Frank  2005 \u2013 IPSRT + IPSRT", "Miklowitz 2007 \u2013 IPSRT"], "id": "P1", "acronyms": "IPSRT(\u00b1ICM)"}, {"Na": 2, "Nc": 12, "components": ["AMB", "CF", "CRI", "FAM", "GOAL", "ID", "INT", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Miklowitz 2003 \u2013 FFT", "Miklowitz 2007 \u2013 FFT"], "id": "P2", "acronyms": "FFT"}, {"Na": 2, "Nc": 10, "components": ["AMB", "BEH", "CF", "EMO", "GP", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Castle 2010 \u2013 GPI", "Lin 2020 \u2013 GPI"], "id": "P3", "acronyms": "GPI"}, {"Na": 2, "Nc": 3, "components": ["PSE", "RP", "SM"], "arms": ["Cardoso 2015 \u2013 PSED", "Petzold 2019 \u2013 PSED"], "id": "P4", "acronyms": "PSED"}], "single_profiles": [{"Na": 1, "Nc": 17, "components": ["AMB", "BEH", "COG", "EMO", "FAM", "GP", "ID", "INT", "MIND", "NT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Valls 2021 \u2013 PSED"], "id": "P5", "acronyms": "PSED"}, {"Na": 1, "Nc": 14, "components": ["AMB", "BEH", "CF", "EMO", "FAM", "GOAL", "GP", "ID", "INT", "MIND", "PSE", "PSS", "SG", "SM"], "arms": ["Wright 2021 \u2013 DBT"], "id": "P6", "acronyms": "DBT"}, {"Na": 1, "Nc": 14, "components": ["AMB", "BEH", "CF", "EMO", "FAM", "GOAL", "GP", "INT", "MIND", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Goldstein 2024 \u2013 DBT"], "id": "P7", "acronyms": "DBT"}, {"Na": 1, "Nc": 13, "components": ["AMB", "BEH", "CF", "COG", "CRI", "EMO", "GOAL", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Steel 2023 \u2013 IBER"], "id": "P8", "acronyms": "IBER"}, {"Na": 1, "Nc": 13, "components": ["AMB", "BEH", "CF", "COG", "EMO", "FAM", "INT", "MIND", "PSE", "PSS", "SG", "SM", "TA"], "arms": ["Goldstein 2015 \u2013 DBT-A"], "id": "P9", "acronyms": "DBT-A"}, {"Na": 1, "Nc": 13, "components": ["AMB", "BEH", "CF", "COG", "EMO", "GOAL", "ID", "PSE", "REL", "RP", "SG", "SM", "TA"], "arms": ["Hogg 2024 \u2013 EMDR"], "id": "P10", "acronyms": "EMDR"}, {"Na": 1, "Nc": 13, "components": ["BEH", "CF", "COG", "FAM", "GOAL", "ID", "INT", "PSE", "PSS", "REL", "RP", "SM", "TA"], "arms": ["Lam 2005 \u2013 CT"], "id": "P11", "acronyms": "CT"}, {"Na": 1, "Nc": 13, "components": ["BEH", "COG", "GOAL", "GP", "INT", "NT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Gomes 2019 \u2013 CBR"], "id": "P12", "acronyms": "CBR"}, {"Na": 1, "Nc": 13, "components": ["BEH", "CRI", "EMO", "FAM", "GOAL", "INT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Miklowitz 2014 \u2013 FFT-A"], "id": "P13", "acronyms": "FFT-A"}, {"Na": 1, "Nc": 12, "components": ["AMB", "BEH", "COG", "GOAL", "GP", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Kazempour 2018 \u2013 CBGT"], "id": "P14", "acronyms": "CBGT"}, {"Na": 1, "Nc": 12, "components": ["AMB", "BEH", "CRI", "EMO", "FAM", "GP", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Torrent  2013 \u2013 PSED"], "id": "P15", "acronyms": "PSED"}, {"Na": 1, "Nc": 12, "components": ["AMB", "CF", "CRI", "FAM", "ID", "INT", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Miklowitz 2008 \u2013 FFT-A"], "id": "P16", "acronyms": "FFT-A"}, {"Na": 1, "Nc": 12, "components": ["BEH", "CF", "COG", "CRI", "EMO", "GOAL", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Ball 2006 \u2013 CT"], "id": "P17", "acronyms": "CT"}, {"Na": 1, "Nc": 12, "components": ["BEH", "CF", "COG", "EMO", "FAM", "GOAL", "INT", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Perlick 2018 \u2013 FFT-HPI"], "id": "P18", "acronyms": "FFT-HPI"}, {"Na": 1, "Nc": 12, "components": ["BEH", "COG", "CRI", "EMO", "FAM", "INT", "MIND", "PSE", "REL", "RP", "SG", "SM"], "arms": ["Hanssen 2023 \u2013 MBCT"], "id": "P19", "acronyms": "MBCT"}, {"Na": 1, "Nc": 11, "components": ["AMB", "BEH", "CF", "COG", "EMO", "GOAL", "ID", "PSE", "RP", "SG", "SM"], "arms": ["Scott 2001 \u2013 CT/CBT"], "id": "P20", "acronyms": "CT/CBT"}, {"Na": 1, "Nc": 11, "components": ["AMB", "BEH", "CF", "GP", "ID", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Sajatovic 2009 \u2013 PSED-LGP"], "id": "P21", "acronyms": "PSED-LGP"}, {"Na": 1, "Nc": 11, "components": ["AMB", "BEH", "COG", "FAM", "GP", "INT", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Costa 2011 \u2013 CBGT"], "id": "P22", "acronyms": "CBGT"}, {"Na": 1, "Nc": 11, "components": ["AMB", "BEH", "EMO", "FAM", "INT", "NT", "PSE", "PSS", "SG", "SM", "TA"], "arms": ["Torrent  2013 \u2013 FR"], "id": "P23", "acronyms": "FR"}, {"Na": 1, "Nc": 11, "components": ["BEH", "CF", "COG", "CRI", "EMO", "GOAL", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Miklowitz 2007 \u2013 CBT "], "id": "P24", "acronyms": "CBT"}, {"Na": 1, "Nc": 11, "components": ["BEH", "CF", "COG", "GOAL", "ID", "PSE", "PSS", "REL", "RP", "SM", "TA"], "arms": ["Parikh 2012 \u2013 CBT"], "id": "P25", "acronyms": "CBT"}, {"Na": 1, "Nc": 11, "components": ["BEH", "COG", "EMO", "GP", "ID", "INT", "MIND", "PSE", "RP", "SG", "TA"], "arms": ["de Siqueira Rotenberg 2025 \u2013 MCT-BD"], "id": "P26", "acronyms": "MCT-BD"}, {"Na": 1, "Nc": 11, "components": ["BEH", "COG", "EMO", "INT", "MIND", "PSE", "PSS", "REL", "SG", "SM", "TA"], "arms": ["Tayebi 2025 \u2013 ERT"], "id": "P27", "acronyms": "ERT"}, {"Na": 1, "Nc": 11, "components": ["BEH", "COG", "ID", "INT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Gomes 2011 \u2013 CBGT"], "id": "P28", "acronyms": "CBGT"}, {"Na": 1, "Nc": 11, "components": ["BEH", "CRI", "EMO", "GP", "ID", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Delle Chiaie 2019 \u2013 PSED"], "id": "P29", "acronyms": "PSED"}, {"Na": 1, "Nc": 11, "components": ["CF", "COG", "EMO", "GOAL", "GP", "MIND", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Dios 2023 \u2013 MBCT"], "id": "P30", "acronyms": "MBCT"}, {"Na": 1, "Nc": 11, "components": ["COG", "EMO", "GP", "ID", "INT", "MIND", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Hassas 2024 \u2013 EST"], "id": "P31", "acronyms": "EST"}, {"Na": 1, "Nc": 10, "components": ["AMB", "BEH", "CF", "COG", "EMO", "GOAL", "ID", "INT", "PSE", "TA"], "arms": ["Bornamanesh 2021 \u2013 SEDP"], "id": "P32", "acronyms": "SEDP"}, {"Na": 1, "Nc": 10, "components": ["AMB", "BEH", "CF", "COG", "ID", "INT", "PSE", "PSS", "RP", "SM"], "arms": ["Scott 2006 \u2013 CT/CBT"], "id": "P33", "acronyms": "CT/CBT"}, {"Na": 1, "Nc": 10, "components": ["AMB", "BEH", "COG", "GOAL", "GP", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Sylvia 2019 \u2013 NEW"], "id": "P34", "acronyms": "NEW"}, {"Na": 1, "Nc": 10, "components": ["AMB", "CF", "FAM", "ID", "INT", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Rea 2003 \u2013 FFT"], "id": "P35", "acronyms": "FFT"}, {"Na": 1, "Nc": 10, "components": ["BEH", "CF", "CRI", "EMO", "ID", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Rea 2003 \u2013 IFPT"], "id": "P36", "acronyms": "IFPT"}, {"Na": 1, "Nc": 10, "components": ["BEH", "CF", "GOAL", "GP", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["So 2021 \u2013 PSED-LGP"], "id": "P37", "acronyms": "PSED-LGP"}, {"Na": 1, "Nc": 10, "components": ["BEH", "COG", "EMO", "ID", "INT", "PSE", "PSS", "REL", "RP", "SM"], "arms": ["Gonz\u00e1les Isasi 2014 \u2013 CT/CBT"], "id": "P38", "acronyms": "CT/CBT"}, {"Na": 1, "Nc": 9, "components": ["AMB", "BEH", "CF", "COG", "GOAL", "PSE", "REL", "RP", "SG"], "arms": ["Harvey 2015 \u2013 CBTI-BP"], "id": "P39", "acronyms": "CBTI-BP"}, {"Na": 1, "Nc": 9, "components": ["AMB", "BEH", "CF", "COG", "INT", "PSE", "PSS", "RP", "SM"], "arms": ["Meyer 2012 \u2013 CBT"], "id": "P40", "acronyms": "CBT"}, {"Na": 1, "Nc": 9, "components": ["AMB", "BEH", "CF", "COG", "INT", "PSE", "SG", "SM", "TA"], "arms": ["Cochran 1984 \u2013 CBT-C"], "id": "P41", "acronyms": "CBT-C"}, {"Na": 1, "Nc": 9, "components": ["AMB", "BEH", "EMO", "FAM", "INT", "PSE", "REL", "RP", "TA"], "arms": ["Zeighami 2020 \u2013 PSED"], "id": "P42", "acronyms": "PSED"}, {"Na": 1, "Nc": 9, "components": ["AMB", "BEH", "EMO", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["deBarros 2013 \u2013 PSED"], "id": "P43", "acronyms": "PSED"}, {"Na": 1, "Nc": 9, "components": ["AMB", "BEH", "FAM", "ID", "INT", "PSE", "PSS", "RP", "TA"], "arms": ["Reinares 2008 \u2013 PSED-FC"], "id": "P44", "acronyms": "PSED-FC"}, {"Na": 1, "Nc": 9, "components": ["AMB", "COG", "GOAL", "MIND", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Perich 2013 \u2013 MBCT"], "id": "P45", "acronyms": "MBCT"}, {"Na": 1, "Nc": 9, "components": ["BEH", "CF", "COG", "EMO", "MIND", "PSE", "RP", "SG", "SM"], "arms": ["Nambiar 2024 \u2013 CBT"], "id": "P46", "acronyms": "CBT"}, {"Na": 1, "Nc": 9, "components": ["BEH", "CF", "COG", "ID", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Lam 2000 \u2013 CT"], "id": "P47", "acronyms": "CT"}, {"Na": 1, "Nc": 9, "components": ["BEH", "CF", "EMO", "ID", "INT", "PSE", "RP", "SM", "TA"], "arms": ["Inder 2015 \u2013 IPSRT"], "id": "P48", "acronyms": "IPSRT"}, {"Na": 1, "Nc": 9, "components": ["BEH", "CF", "FAM", "GOAL", "ID", "INT", "PSE", "RP", "SM"], "arms": ["Crowe 2020 \u2013 IPSRT"], "id": "P49", "acronyms": "IPSRT"}, {"Na": 1, "Nc": 9, "components": ["BEH", "CF", "FAM", "INT", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Nagy 2015 \u2013 BFT"], "id": "P50", "acronyms": "BFT"}, {"Na": 1, "Nc": 9, "components": ["BEH", "CF", "GOAL", "ID", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Tyler 2022 \u2013 RfT-OA"], "id": "P51", "acronyms": "RfT-OA"}, {"Na": 1, "Nc": 9, "components": ["BEH", "COG", "EMO", "INT", "MIND", "PSE", "RP", "SG", "SM"], "arms": ["Hautzinger 2024 \u2013 SEKT"], "id": "P52", "acronyms": "SEKT"}, {"Na": 1, "Nc": 9, "components": ["BEH", "CRI", "EMO", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Colom 2009 \u2013 PSED"], "id": "P53", "acronyms": "PSED"}, {"Na": 1, "Nc": 9, "components": ["BEH", "EMO", "FAM", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Husain 2017 \u2013 PSED-CA"], "id": "P54", "acronyms": "PSED-CA"}, {"Na": 1, "Nc": 8, "components": ["BEH", "CF", "COG", "GOAL", "GP", "NT", "PSS", "SG"], "arms": ["Ott 2021 \u2013 ABCR"], "id": "P55", "acronyms": "ABCR"}, {"Na": 1, "Nc": 8, "components": ["BEH", "CF", "FAM", "GOAL", "PSE", "PSS", "RP", "SM"], "arms": ["van der Voort 2015 \u2013 CC"], "id": "P56", "acronyms": "CC"}, {"Na": 1, "Nc": 8, "components": ["BEH", "CF", "GOAL", "ID", "PSE", "RP", "SM", "TA"], "arms": ["Jones 2015 \u2013 CBT-RF"], "id": "P57", "acronyms": "CBT-RF"}, {"Na": 1, "Nc": 8, "components": ["BEH", "EMO", "GOAL", "ID", "PSE", "REL", "SG", "TA"], "arms": ["Harvey 2015 \u2013 PSED"], "id": "P58", "acronyms": "PSED"}, {"Na": 1, "Nc": 8, "components": ["BEH", "EMO", "GP", "ID", "INT", "MIND", "PSE", "SG"], "arms": ["Kraiss 2023 \u2013 PPI"], "id": "P59", "acronyms": "PPI"}, {"Na": 1, "Nc": 8, "components": ["CRI", "EMO", "FAM", "PSE", "REL", "RP", "SG", "TA"], "arms": ["Barbeito 2023 \u2013 PSED"], "id": "P60", "acronyms": "PSED"}, {"Na": 1, "Nc": 7, "components": ["AMB", "BEH", "EMO", "GP", "PSE", "RP", "TA"], "arms": ["Hautzinger 2024 \u2013 FEST"], "id": "P61", "acronyms": "FEST"}, {"Na": 1, "Nc": 7, "components": ["AMB", "BEH", "EMO", "INT", "MIND", "PSE", "TA"], "arms": ["Van Dijk 2013 \u2013 DBT"], "id": "P62", "acronyms": "DBT"}, {"Na": 1, "Nc": 7, "components": ["AMB", "CF", "CRI", "FAM", "PSE", "RP", "TA"], "arms": ["Miklowitz 2003 \u2013 CR-M"], "id": "P63", "acronyms": "CR-M"}, {"Na": 1, "Nc": 7, "components": ["BEH", "COG", "FAM", "INT", "PSE", "RP", "SM"], "arms": ["Sachs 2020 \u2013 PSED-CO"], "id": "P64", "acronyms": "PSED-CO"}, {"Na": 1, "Nc": 7, "components": ["BEH", "EMO", "GP", "PSE", "PSS", "RP", "SM"], "arms": ["Morris 2016 \u2013 PSED"], "id": "P65", "acronyms": "PSED"}, {"Na": 1, "Nc": 7, "components": ["BEH", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Parikh 2012 \u2013 PSED"], "id": "P66", "acronyms": "PSED"}, {"Na": 1, "Nc": 7, "components": ["CF", "CRI", "FAM", "PSE", "RP", "SG", "SM"], "arms": ["Miklowitz 2014 \u2013 PSED-EC"], "id": "P67", "acronyms": "PSED-EC"}, {"Na": 1, "Nc": 6, "components": ["AMB", "BEH", "COG", "NT", "SG", "TA"], "arms": ["Strawbridge 2021 \u2013 CRT"], "id": "P68", "acronyms": "CRT"}, {"Na": 1, "Nc": 6, "components": ["AMB", "CF", "GOAL", "PSE", "RP", "TA"], "arms": ["Jones 2019 \u2013 MI-CBT"], "id": "P69", "acronyms": "MI-CBT"}, {"Na": 1, "Nc": 6, "components": ["AMB", "CF", "PSE", "RP", "SM", "TA"], "arms": ["Inder 2015 \u2013 SSCM"], "id": "P70", "acronyms": "SSCM"}, {"Na": 1, "Nc": 6, "components": ["BEH", "EMO", "PSE", "RP", "SG", "SM"], "arms": ["Dios 2023 \u2013 PSED"], "id": "P71", "acronyms": "PSED"}, {"Na": 1, "Nc": 6, "components": ["CF", "CRI", "FAM", "INT", "PSE", "PSS"], "arms": ["Luciano 2022 \u2013 PSED"], "id": "P72", "acronyms": "PSED"}, {"Na": 1, "Nc": 6, "components": ["CF", "EMO", "FAM", "PSE", "RP", "SM"], "arms": ["Lobban 2010 \u2013 ERP"], "id": "P73", "acronyms": "ERP"}, {"Na": 1, "Nc": 6, "components": ["COG", "GOAL", "INT", "PSE", "RP", "SM"], "arms": ["Miklowitz 2007 \u2013 PSED-CC"], "id": "P74", "acronyms": "PSED-CC"}, {"Na": 1, "Nc": 6, "components": ["EMO", "INT", "PSE", "PSS", "RP", "SM"], "arms": ["Chen 2019 \u2013 PSED"], "id": "P75", "acronyms": "PSED"}, {"Na": 1, "Nc": 6, "components": ["INT", "PSE", "PSS", "REL", "SM", "TA"], "arms": ["Hogg 2024 \u2013 ST"], "id": "P76", "acronyms": "ST"}, {"Na": 1, "Nc": 5, "components": ["AMB", "FAM", "GP", "PSE", "RP"], "arms": ["Balikai 2022 \u2013 MAT"], "id": "P77", "acronyms": "MAT"}, {"Na": 1, "Nc": 5, "components": ["AMB", "PSE", "RP", "SM", "TA"], "arms": ["Javadpour 2013 \u2013 PSED"], "id": "P78", "acronyms": "PSED"}, {"Na": 1, "Nc": 5, "components": ["BEH", "CF", "COG", "GOAL", "RP"], "arms": ["van den Berg 2023 \u2013 CBT-IM"], "id": "P79", "acronyms": "CBT-IM"}, {"Na": 1, "Nc": 5, "components": ["BEH", "CF", "INT", "PSE", "RP"], "arms": ["Steardo 2020 \u2013 IPSRT"], "id": "P80", "acronyms": "IPSRT"}, {"Na": 1, "Nc": 5, "components": ["BEH", "FAM", "ID", "PSE", "RP"], "arms": ["Arnbjerg 2024 \u2013 PSED-LGP"], "id": "P81", "acronyms": "PSED-LGP"}, {"Na": 1, "Nc": 5, "components": ["CF", "CRI", "PSE", "RP", "TA"], "arms": ["Frank  2005 \u2013 ICM + ICM"], "id": "P82", "acronyms": "ICM + ICM"}, {"Na": 1, "Nc": 5, "components": ["CF", "PSE", "RP", "SG", "SM"], "arms": ["Perry 1999 \u2013 PSED"], "id": "P83", "acronyms": "PSED"}, {"Na": 1, "Nc": 5, "components": ["CRI", "FAM", "PSE", "RP", "SM"], "arms": ["D'Souza 2010 \u2013 SIMSEP-BD"], "id": "P84", "acronyms": "SIMSEP-BD"}, {"Na": 1, "Nc": 4, "components": ["BEH", "PSE", "RP", "SM"], "arms": ["Zhang 2019 \u2013 PSED"], "id": "P85", "acronyms": "PSED"}, {"Na": 1, "Nc": 4, "components": ["CRI", "FAM", "PSE", "RP"], "arms": ["Miklowitz 2008 \u2013 PSED-EC"], "id": "P86", "acronyms": "PSED-EC"}, {"Na": 1, "Nc": 3, "components": ["COG", "EMO", "INT"], "arms": ["Zhang 2019 \u2013 SCIT"], "id": "P87", "acronyms": "SCIT"}, {"Na": 1, "Nc": 3, "components": ["FAM", "PSE", "RP"], "arms": ["Nagy 2015 \u2013 PSED-FC"], "id": "P88", "acronyms": "PSED-FC"}, {"Na": 1, "Nc": 3, "components": ["PSE", "SM", "TA"], "arms": ["Meyer 2012 \u2013 SUP"], "id": "P89", "acronyms": "SUP"}, {"Na": 1, "Nc": 2, "components": ["FAM", "PSE"], "arms": ["Bordbar 2009 \u2013 PSED-FC"], "id": "P90", "acronyms": "PSED-FC"}, {"Na": 1, "Nc": 2, "components": ["PSE", "RP"], "arms": ["van den Berg 2023 \u2013 PSED"], "id": "P91", "acronyms": "PSED"}, {"Na": 1, "Nc": 1, "components": ["GP"], "arms": ["Morris 2016 \u2013 GPS"], "id": "P92", "acronyms": "GPS"}, {"Na": 1, "Nc": 1, "components": ["PSE"], "arms": ["Zhang 2023 \u2013 PSED"], "id": "P93", "acronyms": "PSED"}, {"Na": 1, "Nc": 1, "components": ["REL"], "arms": ["deBarros 2013 \u2013 REL"], "id": "P94", "acronyms": "REL"}]};
+
+const DOMAIN_COLOR = {
+  'Common factors': 'var(--c-bc)',
+  'Behavioural domain': 'var(--c-beh)',
+  'Cognitive domain': 'var(--c-cog)',
+  'Interpersonal domain': 'var(--c-int)',
+  'Intrapersonal domain': 'var(--c-emo)'
+};
+const DOMAIN_COLOR_HEX = {
+  'Common factors': '#7eab55',
+  'Behavioural domain': '#f5c242',
+  'Cognitive domain': '#489dd0',
+  'Interpersonal domain': '#93358f',
+  'Intrapersonal domain': '#de8344'
+};
+
+function buildLegend(){
+  const el = document.getElementById('intv-legend');
+  Object.keys(DOMAIN_COLOR_HEX).forEach(dom=>{
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<span class="swatch" style="background:${DOMAIN_COLOR_HEX[dom]}"></span>${dom}`;
+    el.appendChild(item);
+  });
+}
+
+function buildTable(profiles, holderId){
+  const holder = document.getElementById(holderId);
+  const table = document.createElement('table');
+  table.className = 'heat';
+
+  // header row
+  const thead = document.createElement('tr');
+  const cornerTh = document.createElement('th');
+  thead.appendChild(cornerTh);
+  DATA.columns.forEach(col=>{
+    const th = document.createElement('th');
+    th.className = 'colhead';
+    th.textContent = col;
+    th.dataset.col = col;
+    th.addEventListener('mouseenter', ()=> onColHover(col));
+    th.addEventListener('mouseleave', ()=> onColLeave());
+    thead.appendChild(th);
+  });
+  table.appendChild(thead);
+
+  profiles.forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.className = 'rowtr';
+    tr.dataset.id = p.id;
+
+    const rowTh = document.createElement('td');
+    rowTh.className = 'rowlabel';
+    rowTh.innerHTML = `${p.id} <span class="nc">(N<sub>c</sub>=${p.Nc}, N<sub>a</sub>=${p.Na})</span> &middot; ${p.acronyms}`;
+    tr.appendChild(rowTh);
+    tr.addEventListener('mouseenter', ()=> { if(!pinned) showProfile(p); });
+    tr.addEventListener('mouseleave', ()=> { if(!pinned) clearSide(); });
+    tr.addEventListener('click', ()=> togglePin(p, rowTh, tr));
+
+    DATA.columns.forEach(col=>{
+      const td = document.createElement('td');
+      const cell = document.createElement('div');
+      const has = p.components.includes(col);
+      cell.className = 'cell' + (has ? ' on' : '');
+      cell.dataset.col = col;
+      if(has){
+        const dom = DATA.col_stats[col].domain;
+        cell.style.background = DOMAIN_COLOR_HEX[dom];
+      }
+      td.appendChild(cell);
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+
+  holder.appendChild(table);
+}
+
+let pinned = null;
+
+function onColHover(col){
+  if(pinned) return;
+  document.querySelectorAll('.colhead').forEach(el=>{
+    el.classList.toggle('active', el.dataset.col === col);
+  });
+  document.querySelectorAll('.cell').forEach(el=>{
+    el.classList.toggle('colactive', el.dataset.col === col);
+  });
+  showColumn(col);
+}
+function onColLeave(){
+  if(pinned) return;
+  document.querySelectorAll('.colhead').forEach(el=> el.classList.remove('active'));
+  document.querySelectorAll('.cell').forEach(el=> el.classList.remove('colactive'));
+  clearSide();
+}
+
+function showColumn(col){
+  const s = DATA.col_stats[col];
+  const empty = document.getElementById('intv-sideEmpty');
+  const content = document.getElementById('intv-sideContent');
+  empty.style.display = 'none';
+  content.style.display = 'block';
+  const hex = DOMAIN_COLOR_HEX[s.domain];
+  content.innerHTML = `
+    <span class="badge" style="color:${hex};">${s.domain}</span>
+    <h2 style="color:${hex};">${col}</h2>
+    <h3>${s.full_name}</h3>
+    <p class="lbl">Definition</p>
+    <p class="def">${s.definition}</p>
+    <div class="stat-box">
+      <div class="stat-lbl">Unique profiles containing this component</div>
+      <div class="stat-val">${s.n_profiles} <small>of ${DATA.n_profiles_total} (${s.pct_profiles}%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-lbl">Trial arms containing this component</div>
+      <div class="stat-val">${s.n_arms} <small>of ${DATA.n_arms_total} (${s.pct_arms}%)</small></div>
+    </div>
+  `;
+}
+
+function showProfile(p){
+  const empty = document.getElementById('intv-sideEmpty');
+  const content = document.getElementById('intv-sideContent');
+  empty.style.display = 'none';
+  content.style.display = 'block';
+
+  const tags = p.components.map(c=>{
+    const hex = DOMAIN_COLOR_HEX[DATA.col_stats[c].domain];
+    return `<span class="comp-tag" style="background:${hex};">${c}</span>`;
+  }).join('');
+
+  const armsHtml = p.arms.map(a=>`<li>${a}</li>`).join('');
+
+  content.innerHTML = `
+    <span class="badge" style="color:var(--accent);">Profile &middot; ${p.acronyms}</span>
+    <h2 style="color:var(--accent);">${p.id}</h2>
+    <h3>N<sub>c</sub> = ${p.Nc} components &middot; N<sub>a</sub> = ${p.Na} arm${p.Na>1?'s':''}</h3>
+    <p class="lbl">Components in this profile</p>
+    <div class="comp-tags">${tags}</div>
+    <div class="arm-list">
+      <p class="lbl">Trial arms (study &ndash; arm)</p>
+      <ol>${armsHtml}</ol>
+    </div>
+  `;
+}
+
+function clearSide(){
+  document.getElementById('intv-sideEmpty').style.display = 'block';
+  document.getElementById('intv-sideContent').style.display = 'none';
+}
+
+function togglePin(p, rowTh, tr){
+  const alreadyPinned = rowTh.classList.contains('pinned');
+  document.querySelectorAll('.rowlabel.pinned').forEach(el=> el.classList.remove('pinned'));
+  document.querySelectorAll('tr.rowtr.pinned').forEach(el=> el.classList.remove('pinned'));
+  const sideEl = document.getElementById('intv-side');
+  if(alreadyPinned){
+    pinned = null;
+    if(sideEl) sideEl.classList.remove('locked');
+    clearSide();
+  } else {
+    rowTh.classList.add('pinned');
+    tr.classList.add('pinned');
+    pinned = p.id;
+    if(sideEl) sideEl.classList.add('locked');
+    showProfile(p);
+  }
+}
+
+document.getElementById('intv-nMulti').textContent = DATA.n_multi;
+document.getElementById('intv-nSingle').textContent = DATA.n_single;
+
+buildLegend();
+buildTable(DATA.multi_profiles, 'intv-multiTableHolder');
+buildTable(DATA.single_profiles, 'intv-singleTableHolder');
+
+})();
+</script>
+<script>
+(function(){
+
+const DATA = {"n_arms_total": 100, "n_profiles_total": 94, "columns": ["TA", "CF", "PSE", "GOAL", "RP", "BEH", "CRI", "REL", "SG", "PSS", "SM", "COG", "NT", "MIND", "INT", "FAM", "GP", "AMB", "ID", "EMO"], "col_stats": {"BEH": {"full_name": "Behavioural activation and modification", "definition": "Activity scheduling, behavioural routines, and structured activation to counter withdrawal, avoidance, or dysregulated routines.", "domain": "Behavioural domain", "n_arms": 65, "pct_arms": 65.0, "n_profiles": 61, "pct_profiles": 64.9}, "CRI": {"full_name": "Crisis management", "definition": "Plan ahead for warning signs and emergencies, including safety planning and steps to take during a crisis or relapse.", "domain": "Behavioural domain", "n_arms": 23, "pct_arms": 23.0, "n_profiles": 19, "pct_profiles": 20.2}, "REL": {"full_name": "Relaxation", "definition": "Techniques such as progressive muscle relaxation or breathing exercises to reduce physiological arousal.", "domain": "Behavioural domain", "n_arms": 17, "pct_arms": 17.0, "n_profiles": 17, "pct_profiles": 18.1}, "SG": {"full_name": "Skills generalization", "definition": "Support transferring skills learned in session to daily life through practice, homework, or real-world rehearsal.", "domain": "Behavioural domain", "n_arms": 49, "pct_arms": 49.0, "n_profiles": 47, "pct_profiles": 50.0}, "MIND": {"full_name": "Mindfulness", "definition": "Present-moment awareness practices used to reduce reactivity and support emotional regulation.", "domain": "Cognitive domain", "n_arms": 14, "pct_arms": 14.0, "n_profiles": 14, "pct_profiles": 14.9}, "PSS": {"full_name": "Problem-solving", "definition": "Teach a structured approach to defining problems, generating options, and selecting/evaluating solutions.", "domain": "Behavioural domain", "n_arms": 43, "pct_arms": 43.0, "n_profiles": 41, "pct_profiles": 43.6}, "RP": {"full_name": "Relapse prevention", "definition": "Identify early warning signs and triggers, and build a personalised plan to prevent or manage relapse.", "domain": "Common factors", "n_arms": 80, "pct_arms": 80.0, "n_profiles": 74, "pct_profiles": 78.7}, "SM": {"full_name": "Self-monitoring", "definition": "Track mood, symptoms, sleep, or behaviour over time, often via diaries or structured logs.", "domain": "Behavioural domain", "n_arms": 67, "pct_arms": 67.0, "n_profiles": 62, "pct_profiles": 66.0}, "CF": {"full_name": "Case formulation", "definition": "A shared, individualised understanding of how the person's difficulties developed and are maintained, used to guide treatment.", "domain": "Common factors", "n_arms": 49, "pct_arms": 49.0, "n_profiles": 44, "pct_profiles": 46.8}, "COG": {"full_name": "Cognitive restructuring", "definition": "Identify and challenge unhelpful thoughts and beliefs, building more balanced and adaptive ways of thinking.", "domain": "Cognitive domain", "n_arms": 36, "pct_arms": 36.0, "n_profiles": 36, "pct_profiles": 38.3}, "GOAL": {"full_name": "Goal setting", "definition": "Set concrete, individualised treatment goals and track progress toward them across sessions.", "domain": "Common factors", "n_arms": 34, "pct_arms": 34.0, "n_profiles": 30, "pct_profiles": 31.9}, "NT": {"full_name": "Neurocognitive training", "definition": "Structured exercises targeting attention, memory, and executive function.", "domain": "Cognitive domain", "n_arms": 5, "pct_arms": 5.0, "n_profiles": 5, "pct_profiles": 5.3}, "PSE": {"full_name": "Psychoeducation", "definition": "Provide information about the condition, its course, and its treatment to the person and/or their family.", "domain": "Common factors", "n_arms": 94, "pct_arms": 94.0, "n_profiles": 88, "pct_profiles": 93.6}, "EMO": {"full_name": "Emotion recognition and regulation", "definition": "Recognise, label, and regulate emotional states, building tolerance for distress and reducing emotional reactivity.", "domain": "Intrapersonal domain", "n_arms": 41, "pct_arms": 41.0, "n_profiles": 40, "pct_profiles": 42.6}, "AMB": {"full_name": "Address ambivalence and motivation", "definition": "Explore and resolve mixed feelings about change, treatment adherence, or recovery, strengthening the person's own motivation to engage.", "domain": "Intrapersonal domain", "n_arms": 40, "pct_arms": 40.0, "n_profiles": 35, "pct_profiles": 37.2}, "FAM": {"full_name": "Family interactions", "definition": "Involve family members or carers in treatment: psychoeducation, communication training, and reducing expressed emotion.", "domain": "Interpersonal domain", "n_arms": 33, "pct_arms": 33.0, "n_profiles": 32, "pct_profiles": 34.0}, "GP": {"full_name": "Group processes", "definition": "Use the dynamics of a therapy group itself (peer feedback, shared experience, mutual support) as a change mechanism.", "domain": "Interpersonal domain", "n_arms": 22, "pct_arms": 22.0, "n_profiles": 21, "pct_profiles": 22.3}, "ID": {"full_name": "Identity and self-esteem", "definition": "Work on self-esteem, self-image, and personal identity, especially as shaped by the illness experience.", "domain": "Intrapersonal domain", "n_arms": 36, "pct_arms": 36.0, "n_profiles": 32, "pct_profiles": 34.0}, "INT": {"full_name": "Interpersonal skills", "definition": "Build skills for clear communication, assertiveness, and navigating interpersonal conflict.", "domain": "Interpersonal domain", "n_arms": 43, "pct_arms": 43.0, "n_profiles": 39, "pct_profiles": 41.5}, "TA": {"full_name": "Therapeutic relationship/alliance", "definition": "Focused, deliberate use of the therapeutic relationship itself as a vehicle for change.", "domain": "Common factors", "n_arms": 56, "pct_arms": 56.0, "n_profiles": 52, "pct_profiles": 55.3}}, "groups": [{"key": "CBT_DBT", "label": "CBT and DBT", "n_profiles": 30, "profiles": [{"id": "P6", "Nc": 14, "Na": 1, "family": "DBT", "acronyms": "DBT", "components": ["AMB", "BEH", "CF", "EMO", "FAM", "GOAL", "GP", "ID", "INT", "MIND", "PSE", "PSS", "SG", "SM"], "arms": ["Wright 2021 \u2013 DBT"]}, {"id": "P7", "Nc": 14, "Na": 1, "family": "DBT", "acronyms": "DBT", "components": ["AMB", "BEH", "CF", "EMO", "FAM", "GOAL", "GP", "INT", "MIND", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Goldstein 2024 \u2013 DBT"]}, {"id": "P9", "Nc": 13, "Na": 1, "family": "DBT", "acronyms": "DBT-A", "components": ["AMB", "BEH", "CF", "COG", "EMO", "FAM", "INT", "MIND", "PSE", "PSS", "SG", "SM", "TA"], "arms": ["Goldstein 2015 \u2013 DBT-A"]}, {"id": "P11", "Nc": 13, "Na": 1, "family": "CBT", "acronyms": "CT", "components": ["BEH", "CF", "COG", "FAM", "GOAL", "ID", "INT", "PSE", "PSS", "REL", "RP", "SM", "TA"], "arms": ["Lam 2005 \u2013 CT"]}, {"id": "P14", "Nc": 12, "Na": 1, "family": "CBT", "acronyms": "CBGT", "components": ["AMB", "BEH", "COG", "GOAL", "GP", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Kazempour 2018 \u2013 CBGT"]}, {"id": "P17", "Nc": 12, "Na": 1, "family": "CBT", "acronyms": "CT", "components": ["BEH", "CF", "COG", "CRI", "EMO", "GOAL", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Ball 2006 \u2013 CT"]}, {"id": "P19", "Nc": 12, "Na": 1, "family": "CBT", "acronyms": "MBCT", "components": ["BEH", "COG", "CRI", "EMO", "FAM", "INT", "MIND", "PSE", "REL", "RP", "SG", "SM"], "arms": ["Hanssen 2023 \u2013 MBCT"]}, {"id": "P20", "Nc": 11, "Na": 1, "family": "CBT", "acronyms": "CT/CBT", "components": ["AMB", "BEH", "CF", "COG", "EMO", "GOAL", "ID", "PSE", "RP", "SG", "SM"], "arms": ["Scott 2001 \u2013 CT/CBT"]}, {"id": "P22", "Nc": 11, "Na": 1, "family": "CBT", "acronyms": "CBGT", "components": ["AMB", "BEH", "COG", "FAM", "GP", "INT", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Costa 2011 \u2013 CBGT"]}, {"id": "P24", "Nc": 11, "Na": 1, "family": "CBT", "acronyms": "CBT", "components": ["BEH", "CF", "COG", "CRI", "EMO", "GOAL", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Miklowitz 2007 \u2013 CBT "]}, {"id": "P25", "Nc": 11, "Na": 1, "family": "CBT", "acronyms": "CBT", "components": ["BEH", "CF", "COG", "GOAL", "ID", "PSE", "PSS", "REL", "RP", "SM", "TA"], "arms": ["Parikh 2012 \u2013 CBT"]}, {"id": "P26", "Nc": 11, "Na": 1, "family": "CBT", "acronyms": "MCT-BD", "components": ["BEH", "COG", "EMO", "GP", "ID", "INT", "MIND", "PSE", "RP", "SG", "TA"], "arms": ["de Siqueira Rotenberg 2025 \u2013 MCT-BD"]}, {"id": "P28", "Nc": 11, "Na": 1, "family": "CBT", "acronyms": "CBGT", "components": ["BEH", "COG", "ID", "INT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Gomes 2011 \u2013 CBGT"]}, {"id": "P30", "Nc": 11, "Na": 1, "family": "CBT", "acronyms": "MBCT", "components": ["CF", "COG", "EMO", "GOAL", "GP", "MIND", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Dios 2023 \u2013 MBCT"]}, {"id": "P33", "Nc": 10, "Na": 1, "family": "CBT", "acronyms": "CT/CBT", "components": ["AMB", "BEH", "CF", "COG", "ID", "INT", "PSE", "PSS", "RP", "SM"], "arms": ["Scott 2006 \u2013 CT/CBT"]}, {"id": "P34", "Nc": 10, "Na": 1, "family": "CBT", "acronyms": "NEW", "components": ["AMB", "BEH", "COG", "GOAL", "GP", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Sylvia 2019 \u2013 NEW"]}, {"id": "P38", "Nc": 10, "Na": 1, "family": "CBT", "acronyms": "CT/CBT", "components": ["BEH", "COG", "EMO", "ID", "INT", "PSE", "PSS", "REL", "RP", "SM"], "arms": ["Gonz\u00e1les Isasi 2014 \u2013 CT/CBT"]}, {"id": "P39", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "CBTI-BP", "components": ["AMB", "BEH", "CF", "COG", "GOAL", "PSE", "REL", "RP", "SG"], "arms": ["Harvey 2015 \u2013 CBTI-BP"]}, {"id": "P40", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "CBT", "components": ["AMB", "BEH", "CF", "COG", "INT", "PSE", "PSS", "RP", "SM"], "arms": ["Meyer 2012 \u2013 CBT"]}, {"id": "P41", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "CBT-C", "components": ["AMB", "BEH", "CF", "COG", "INT", "PSE", "SG", "SM", "TA"], "arms": ["Cochran 1984 \u2013 CBT-C"]}, {"id": "P45", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "MBCT", "components": ["AMB", "COG", "GOAL", "MIND", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Perich 2013 \u2013 MBCT"]}, {"id": "P46", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "CBT", "components": ["BEH", "CF", "COG", "EMO", "MIND", "PSE", "RP", "SG", "SM"], "arms": ["Nambiar 2024 \u2013 CBT"]}, {"id": "P47", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "CT", "components": ["BEH", "CF", "COG", "ID", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Lam 2000 \u2013 CT"]}, {"id": "P51", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "RfT-OA", "components": ["BEH", "CF", "GOAL", "ID", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Tyler 2022 \u2013 RfT-OA"]}, {"id": "P52", "Nc": 9, "Na": 1, "family": "CBT", "acronyms": "SEKT", "components": ["BEH", "COG", "EMO", "INT", "MIND", "PSE", "RP", "SG", "SM"], "arms": ["Hautzinger 2024 \u2013 SEKT"]}, {"id": "P57", "Nc": 8, "Na": 1, "family": "CBT", "acronyms": "CBT-RF", "components": ["BEH", "CF", "GOAL", "ID", "PSE", "RP", "SM", "TA"], "arms": ["Jones 2015 \u2013 CBT-RF"]}, {"id": "P62", "Nc": 7, "Na": 1, "family": "DBT+PSED", "acronyms": "DBT", "components": ["AMB", "BEH", "EMO", "INT", "MIND", "PSE", "TA"], "arms": ["Van Dijk 2013 \u2013 DBT"]}, {"id": "P69", "Nc": 6, "Na": 1, "family": "CBT+MI", "acronyms": "MI-CBT", "components": ["AMB", "CF", "GOAL", "PSE", "RP", "TA"], "arms": ["Jones 2019 \u2013 MI-CBT"]}, {"id": "P79", "Nc": 5, "Na": 1, "family": "CBT", "acronyms": "CBT-IM", "components": ["BEH", "CF", "COG", "GOAL", "RP"], "arms": ["van den Berg 2023 \u2013 CBT-IM"]}, {"id": "P87", "Nc": 3, "Na": 1, "family": "CBT+CRT", "acronyms": "SCIT", "components": ["COG", "EMO", "INT"], "arms": ["Zhang 2019 \u2013 SCIT"]}]}, {"key": "PSED", "label": "PSED", "n_profiles": 35, "profiles": [{"id": "P3", "Nc": 10, "Na": 2, "family": "PSED+CBT", "acronyms": "GPI", "components": ["AMB", "BEH", "CF", "EMO", "GP", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Castle 2010 \u2013 GPI", "Lin 2020 \u2013 GPI"]}, {"id": "P4", "Nc": 3, "Na": 2, "family": "PSED", "acronyms": "PSED", "components": ["PSE", "RP", "SM"], "arms": ["Cardoso 2015 \u2013 PSED", "Petzold 2019 \u2013 PSED"]}, {"id": "P5", "Nc": 17, "Na": 1, "family": "PSED+CBT", "acronyms": "PSED", "components": ["AMB", "BEH", "COG", "EMO", "FAM", "GP", "ID", "INT", "MIND", "NT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Valls 2021 \u2013 PSED"]}, {"id": "P15", "Nc": 12, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["AMB", "BEH", "CRI", "EMO", "FAM", "GP", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Torrent  2013 \u2013 PSED"]}, {"id": "P21", "Nc": 11, "Na": 1, "family": "PSED", "acronyms": "PSED-LGP", "components": ["AMB", "BEH", "CF", "GP", "ID", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Sajatovic 2009 \u2013 PSED-LGP"]}, {"id": "P29", "Nc": 11, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["BEH", "CRI", "EMO", "GP", "ID", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Delle Chiaie 2019 \u2013 PSED"]}, {"id": "P36", "Nc": 10, "Na": 1, "family": "PSED+CBT", "acronyms": "IFPT", "components": ["BEH", "CF", "CRI", "EMO", "ID", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Rea 2003 \u2013 IFPT"]}, {"id": "P37", "Nc": 10, "Na": 1, "family": "PSED", "acronyms": "PSED-LGP", "components": ["BEH", "CF", "GOAL", "GP", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["So 2021 \u2013 PSED-LGP"]}, {"id": "P42", "Nc": 9, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["AMB", "BEH", "EMO", "FAM", "INT", "PSE", "REL", "RP", "TA"], "arms": ["Zeighami 2020 \u2013 PSED"]}, {"id": "P43", "Nc": 9, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["AMB", "BEH", "EMO", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["deBarros 2013 \u2013 PSED"]}, {"id": "P44", "Nc": 9, "Na": 1, "family": "PSED", "acronyms": "PSED-FC", "components": ["AMB", "BEH", "FAM", "ID", "INT", "PSE", "PSS", "RP", "TA"], "arms": ["Reinares 2008 \u2013 PSED-FC"]}, {"id": "P53", "Nc": 9, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["BEH", "CRI", "EMO", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Colom 2009 \u2013 PSED"]}, {"id": "P54", "Nc": 9, "Na": 1, "family": "PSED", "acronyms": "PSED-CA", "components": ["BEH", "EMO", "FAM", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Husain 2017 \u2013 PSED-CA"]}, {"id": "P58", "Nc": 8, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["BEH", "EMO", "GOAL", "ID", "PSE", "REL", "SG", "TA"], "arms": ["Harvey 2015 \u2013 PSED"]}, {"id": "P60", "Nc": 8, "Na": 1, "family": "PSED+CBT", "acronyms": "PSED", "components": ["CRI", "EMO", "FAM", "PSE", "REL", "RP", "SG", "TA"], "arms": ["Barbeito 2023 \u2013 PSED"]}, {"id": "P64", "Nc": 7, "Na": 1, "family": "PSED", "acronyms": "PSED-CO", "components": ["BEH", "COG", "FAM", "INT", "PSE", "RP", "SM"], "arms": ["Sachs 2020 \u2013 PSED-CO"]}, {"id": "P65", "Nc": 7, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["BEH", "EMO", "GP", "PSE", "PSS", "RP", "SM"], "arms": ["Morris 2016 \u2013 PSED"]}, {"id": "P66", "Nc": 7, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["BEH", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Parikh 2012 \u2013 PSED"]}, {"id": "P67", "Nc": 7, "Na": 1, "family": "PSED", "acronyms": "PSED-EC", "components": ["CF", "CRI", "FAM", "PSE", "RP", "SG", "SM"], "arms": ["Miklowitz 2014 \u2013 PSED-EC"]}, {"id": "P71", "Nc": 6, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["BEH", "EMO", "PSE", "RP", "SG", "SM"], "arms": ["Dios 2023 \u2013 PSED"]}, {"id": "P72", "Nc": 6, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["CF", "CRI", "FAM", "INT", "PSE", "PSS"], "arms": ["Luciano 2022 \u2013 PSED"]}, {"id": "P73", "Nc": 6, "Na": 1, "family": "PSED", "acronyms": "ERP", "components": ["CF", "EMO", "FAM", "PSE", "RP", "SM"], "arms": ["Lobban 2010 \u2013 ERP"]}, {"id": "P74", "Nc": 6, "Na": 1, "family": "PSED", "acronyms": "PSED-CC", "components": ["COG", "GOAL", "INT", "PSE", "RP", "SM"], "arms": ["Miklowitz 2007 \u2013 PSED-CC"]}, {"id": "P75", "Nc": 6, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["EMO", "INT", "PSE", "PSS", "RP", "SM"], "arms": ["Chen 2019 \u2013 PSED"]}, {"id": "P77", "Nc": 5, "Na": 1, "family": "PSED", "acronyms": "MAT", "components": ["AMB", "FAM", "GP", "PSE", "RP"], "arms": ["Balikai 2022 \u2013 MAT"]}, {"id": "P78", "Nc": 5, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["AMB", "PSE", "RP", "SM", "TA"], "arms": ["Javadpour 2013 \u2013 PSED"]}, {"id": "P81", "Nc": 5, "Na": 1, "family": "PSED", "acronyms": "PSED-LGP", "components": ["BEH", "FAM", "ID", "PSE", "RP"], "arms": ["Arnbjerg 2024 \u2013 PSED-LGP"]}, {"id": "P83", "Nc": 5, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["CF", "PSE", "RP", "SG", "SM"], "arms": ["Perry 1999 \u2013 PSED"]}, {"id": "P84", "Nc": 5, "Na": 1, "family": "PSED", "acronyms": "SIMSEP-BD", "components": ["CRI", "FAM", "PSE", "RP", "SM"], "arms": ["D'Souza 2010 \u2013 SIMSEP-BD"]}, {"id": "P85", "Nc": 4, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["BEH", "PSE", "RP", "SM"], "arms": ["Zhang 2019 \u2013 PSED"]}, {"id": "P86", "Nc": 4, "Na": 1, "family": "PSED", "acronyms": "PSED-EC", "components": ["CRI", "FAM", "PSE", "RP"], "arms": ["Miklowitz 2008 \u2013 PSED-EC"]}, {"id": "P88", "Nc": 3, "Na": 1, "family": "PSED", "acronyms": "PSED-FC", "components": ["FAM", "PSE", "RP"], "arms": ["Nagy 2015 \u2013 PSED-FC"]}, {"id": "P90", "Nc": 2, "Na": 1, "family": "PSED", "acronyms": "PSED-FC", "components": ["FAM", "PSE"], "arms": ["Bordbar 2009 \u2013 PSED-FC"]}, {"id": "P91", "Nc": 2, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["PSE", "RP"], "arms": ["van den Berg 2023 \u2013 PSED"]}, {"id": "P93", "Nc": 1, "Na": 1, "family": "PSED", "acronyms": "PSED", "components": ["PSE"], "arms": ["Zhang 2023 \u2013 PSED"]}]}, {"key": "CLIN", "label": "CLIN", "n_profiles": 4, "profiles": [{"id": "P56", "Nc": 8, "Na": 1, "family": "CLIN", "acronyms": "CC", "components": ["BEH", "CF", "FAM", "GOAL", "PSE", "PSS", "RP", "SM"], "arms": ["van der Voort 2015 \u2013 CC"]}, {"id": "P63", "Nc": 7, "Na": 1, "family": "CLIN", "acronyms": "CR-M", "components": ["AMB", "CF", "CRI", "FAM", "PSE", "RP", "TA"], "arms": ["Miklowitz 2003 \u2013 CR-M"]}, {"id": "P70", "Nc": 6, "Na": 1, "family": "CLIN+SUP", "acronyms": "SSCM", "components": ["AMB", "CF", "PSE", "RP", "SM", "TA"], "arms": ["Inder 2015 \u2013 SSCM"]}, {"id": "P82", "Nc": 5, "Na": 1, "family": "CLIN", "acronyms": "ICM + ICM", "components": ["CF", "CRI", "PSE", "RP", "TA"], "arms": ["Frank  2005 \u2013 ICM + ICM"]}]}, {"key": "SUP", "label": "SUP", "n_profiles": 5, "profiles": [{"id": "P32", "Nc": 10, "Na": 1, "family": "SUP", "acronyms": "SEDP", "components": ["AMB", "BEH", "CF", "COG", "EMO", "GOAL", "ID", "INT", "PSE", "TA"], "arms": ["Bornamanesh 2021 \u2013 SEDP"]}, {"id": "P61", "Nc": 7, "Na": 1, "family": "SUP+PSED", "acronyms": "FEST", "components": ["AMB", "BEH", "EMO", "GP", "PSE", "RP", "TA"], "arms": ["Hautzinger 2024 \u2013 FEST"]}, {"id": "P76", "Nc": 6, "Na": 1, "family": "SUP", "acronyms": "ST", "components": ["INT", "PSE", "PSS", "REL", "SM", "TA"], "arms": ["Hogg 2024 \u2013 ST"]}, {"id": "P89", "Nc": 3, "Na": 1, "family": "SUP", "acronyms": "SUP", "components": ["PSE", "SM", "TA"], "arms": ["Meyer 2012 \u2013 SUP"]}, {"id": "P92", "Nc": 1, "Na": 1, "family": "SUP", "acronyms": "GPS", "components": ["GP"], "arms": ["Morris 2016 \u2013 GPS"]}]}, {"key": "SMALL", "label": "PP, EMDR, ERT, SCT and REL", "n_profiles": 6, "profiles": [{"id": "P8", "Nc": 13, "Na": 1, "family": "ERT", "acronyms": "IBER", "components": ["AMB", "BEH", "CF", "COG", "CRI", "EMO", "GOAL", "ID", "PSE", "RP", "SG", "SM", "TA"], "arms": ["Steel 2023 \u2013 IBER"]}, {"id": "P10", "Nc": 13, "Na": 1, "family": "EMDR", "acronyms": "EMDR", "components": ["AMB", "BEH", "CF", "COG", "EMO", "GOAL", "ID", "PSE", "REL", "RP", "SG", "SM", "TA"], "arms": ["Hogg 2024 \u2013 EMDR"]}, {"id": "P27", "Nc": 11, "Na": 1, "family": "ERT", "acronyms": "ERT", "components": ["BEH", "COG", "EMO", "INT", "MIND", "PSE", "PSS", "REL", "SG", "SM", "TA"], "arms": ["Tayebi 2025 \u2013 ERT"]}, {"id": "P31", "Nc": 11, "Na": 1, "family": "SCT", "acronyms": "EST", "components": ["COG", "EMO", "GP", "ID", "INT", "MIND", "PSE", "PSS", "RP", "SM", "TA"], "arms": ["Hassas 2024 \u2013 EST"]}, {"id": "P59", "Nc": 8, "Na": 1, "family": "PP", "acronyms": "PPI", "components": ["BEH", "EMO", "GP", "ID", "INT", "MIND", "PSE", "SG"], "arms": ["Kraiss 2023 \u2013 PPI"]}, {"id": "P94", "Nc": 1, "Na": 1, "family": "REL", "acronyms": "REL", "components": ["REL"], "arms": ["deBarros 2013 \u2013 REL"]}]}, {"key": "CRT", "label": "CRT", "n_profiles": 4, "profiles": [{"id": "P12", "Nc": 13, "Na": 1, "family": "CRT", "acronyms": "CBR", "components": ["BEH", "COG", "GOAL", "GP", "INT", "NT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Gomes 2019 \u2013 CBR"]}, {"id": "P23", "Nc": 11, "Na": 1, "family": "CRT", "acronyms": "FR", "components": ["AMB", "BEH", "EMO", "FAM", "INT", "NT", "PSE", "PSS", "SG", "SM", "TA"], "arms": ["Torrent  2013 \u2013 FR"]}, {"id": "P55", "Nc": 8, "Na": 1, "family": "CRT", "acronyms": "ABCR", "components": ["BEH", "CF", "COG", "GOAL", "GP", "NT", "PSS", "SG"], "arms": ["Ott 2021 \u2013 ABCR"]}, {"id": "P68", "Nc": 6, "Na": 1, "family": "CRT", "acronyms": "CRT", "components": ["AMB", "BEH", "COG", "NT", "SG", "TA"], "arms": ["Strawbridge 2021 \u2013 CRT"]}]}, {"key": "FAM", "label": "FAM", "n_profiles": 6, "profiles": [{"id": "P2", "Nc": 12, "Na": 2, "family": "FAM", "acronyms": "FFT", "components": ["AMB", "CF", "CRI", "FAM", "GOAL", "ID", "INT", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Miklowitz 2003 \u2013 FFT", "Miklowitz 2007 \u2013 FFT"]}, {"id": "P13", "Nc": 13, "Na": 1, "family": "FAM", "acronyms": "FFT-A", "components": ["BEH", "CRI", "EMO", "FAM", "GOAL", "INT", "PSE", "PSS", "REL", "RP", "SG", "SM", "TA"], "arms": ["Miklowitz 2014 \u2013 FFT-A"]}, {"id": "P16", "Nc": 12, "Na": 1, "family": "FAM", "acronyms": "FFT-A", "components": ["AMB", "CF", "CRI", "FAM", "ID", "INT", "PSE", "PSS", "RP", "SG", "SM", "TA"], "arms": ["Miklowitz 2008 \u2013 FFT-A"]}, {"id": "P18", "Nc": 12, "Na": 1, "family": "FAM", "acronyms": "FFT-HPI", "components": ["BEH", "CF", "COG", "EMO", "FAM", "GOAL", "INT", "PSE", "PSS", "RP", "SG", "SM"], "arms": ["Perlick 2018 \u2013 FFT-HPI"]}, {"id": "P35", "Nc": 10, "Na": 1, "family": "FAM", "acronyms": "FFT", "components": ["AMB", "CF", "FAM", "ID", "INT", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Rea 2003 \u2013 FFT"]}, {"id": "P50", "Nc": 9, "Na": 1, "family": "FAM", "acronyms": "BFT", "components": ["BEH", "CF", "FAM", "INT", "PSE", "PSS", "RP", "SG", "TA"], "arms": ["Nagy 2015 \u2013 BFT"]}]}, {"key": "IPSRT", "label": "IPSRT", "n_profiles": 4, "profiles": [{"id": "P1", "Nc": 11, "Na": 4, "family": "IPSRT", "acronyms": "IPSRT(\u00b1ICM)", "components": ["AMB", "BEH", "CF", "CRI", "GOAL", "ID", "INT", "PSE", "RP", "SM", "TA"], "arms": ["Frank  2005 \u2013 ICM + IPSRT", "Frank  2005 \u2013 IPSRT + ICM", "Frank  2005 \u2013 IPSRT + IPSRT", "Miklowitz 2007 \u2013 IPSRT"]}, {"id": "P48", "Nc": 9, "Na": 1, "family": "IPSRT", "acronyms": "IPSRT", "components": ["BEH", "CF", "EMO", "ID", "INT", "PSE", "RP", "SM", "TA"], "arms": ["Inder 2015 \u2013 IPSRT"]}, {"id": "P49", "Nc": 9, "Na": 1, "family": "IPSRT", "acronyms": "IPSRT", "components": ["BEH", "CF", "FAM", "GOAL", "ID", "INT", "PSE", "RP", "SM"], "arms": ["Crowe 2020 \u2013 IPSRT"]}, {"id": "P80", "Nc": 5, "Na": 1, "family": "IPSRT", "acronyms": "IPSRT", "components": ["BEH", "CF", "INT", "PSE", "RP"], "arms": ["Steardo 2020 \u2013 IPSRT"]}]}]};
+
+const DOMAIN_COLOR_HEX = {
+  'Common factors': '#7eab55',
+  'Behavioural domain': '#f5c242',
+  'Cognitive domain': '#489dd0',
+  'Interpersonal domain': '#93358f',
+  'Intrapersonal domain': '#de8344'
+};
+
+function buildLegend(){
+  const el = document.getElementById('fam-legend');
+  Object.keys(DOMAIN_COLOR_HEX).forEach(dom=>{
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<span class="swatch" style="background:${DOMAIN_COLOR_HEX[dom]}"></span>${dom}`;
+    el.appendChild(item);
+  });
+}
+
+let pinned = null;
+let activeGroupKey = DATA.groups[0].key;
+
+function buildTabs(){
+  const el = document.getElementById('fam-tabs');
+  DATA.groups.forEach(g=>{
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (g.key === activeGroupKey ? ' active' : '');
+    tab.dataset.key = g.key;
+    tab.innerHTML = `${g.label} <span class="count">(${g.n_profiles})</span>`;
+    tab.addEventListener('click', ()=> selectGroup(g.key));
+    el.appendChild(tab);
+  });
+}
+
+function selectGroup(key){
+  activeGroupKey = key;
+  pinned = null;
+  clearSide();
+  document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('active', t.dataset.key === key));
+  renderGroup(key);
+}
+
+function renderGroup(key){
+  const group = DATA.groups.find(g=> g.key === key);
+  document.getElementById('fam-panelTitle').textContent = group.label;
+  document.getElementById('fam-panelSub').innerHTML =
+    `<b>${group.n_profiles}</b> unique profiles in this family group &middot; grouped by specific family label, ordered by N<sub>a</sub> within each`;
+  const holder = document.getElementById('fam-tableHolder');
+  holder.innerHTML = '';
+  buildTable(group.profiles, holder);
+}
+
+function buildTable(profiles, holder){
+  const table = document.createElement('table');
+  table.className = 'heat';
+
+  const thead = document.createElement('tr');
+  const cornerTh = document.createElement('th');
+  thead.appendChild(cornerTh);
+  DATA.columns.forEach(col=>{
+    const th = document.createElement('th');
+    th.className = 'colhead';
+    th.textContent = col;
+    th.dataset.col = col;
+    th.addEventListener('mouseenter', ()=> onColHover(col));
+    th.addEventListener('mouseleave', ()=> onColLeave());
+    thead.appendChild(th);
+  });
+  table.appendChild(thead);
+
+  let prevFamily = null;
+  profiles.forEach(p=>{
+    if(p.family !== prevFamily){
+      const famRow = document.createElement('tr');
+      famRow.className = 'famhead';
+      const famTd = document.createElement('td');
+      famTd.textContent = p.family;
+      famRow.appendChild(famTd);
+      for(let i=0;i<DATA.columns.length;i++){ famRow.appendChild(document.createElement('td')); }
+      table.appendChild(famRow);
+      prevFamily = p.family;
+    }
+
+    const tr = document.createElement('tr');
+    tr.className = 'rowtr';
+    tr.dataset.id = p.id;
+
+    const rowTh = document.createElement('td');
+    rowTh.className = 'rowlabel';
+    rowTh.innerHTML = `${p.id} <span class="nc">(N<sub>c</sub>=${p.Nc}, N<sub>a</sub>=${p.Na})</span> &middot; ${p.acronyms}`;
+    tr.appendChild(rowTh);
+    tr.addEventListener('mouseenter', ()=> { if(!pinned) showProfile(p); });
+    tr.addEventListener('mouseleave', ()=> { if(!pinned) clearSide(); });
+    tr.addEventListener('click', ()=> togglePin(p, rowTh, tr));
+
+    DATA.columns.forEach(col=>{
+      const td = document.createElement('td');
+      const cell = document.createElement('div');
+      const has = p.components.includes(col);
+      cell.className = 'cell' + (has ? '' : ' dim');
+      cell.dataset.col = col;
+      if(has){
+        const dom = DATA.col_stats[col].domain;
+        cell.style.background = DOMAIN_COLOR_HEX[dom];
+      }
+      td.appendChild(cell);
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+
+  holder.appendChild(table);
+}
+
+function onColHover(col){
+  if(pinned) return;
+  document.querySelectorAll('.colhead').forEach(el=> el.classList.toggle('active', el.dataset.col === col));
+  document.querySelectorAll('.cell').forEach(el=> el.classList.toggle('colactive', el.dataset.col === col));
+  showColumn(col);
+}
+function onColLeave(){
+  if(pinned) return;
+  document.querySelectorAll('.colhead').forEach(el=> el.classList.remove('active'));
+  document.querySelectorAll('.cell').forEach(el=> el.classList.remove('colactive'));
+  clearSide();
+}
+
+function showColumn(col){
+  const s = DATA.col_stats[col];
+  const empty = document.getElementById('fam-sideEmpty');
+  const content = document.getElementById('fam-sideContent');
+  empty.style.display = 'none';
+  content.style.display = 'block';
+  const hex = DOMAIN_COLOR_HEX[s.domain];
+  content.innerHTML = `
+    <span class="badge" style="color:${hex};">${s.domain}</span>
+    <h2 style="color:${hex};">${col}</h2>
+    <h3>${s.full_name}</h3>
+    <p class="lbl">Definition</p>
+    <p class="def">${s.definition}</p>
+    <div class="stat-box">
+      <div class="stat-lbl">Unique profiles containing this component</div>
+      <div class="stat-val">${s.n_profiles} <small>of ${DATA.n_profiles_total} (${s.pct_profiles}%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-lbl">Trial arms containing this component</div>
+      <div class="stat-val">${s.n_arms} <small>of ${DATA.n_arms_total} (${s.pct_arms}%)</small></div>
+    </div>
+  `;
+}
+
+function showProfile(p){
+  const empty = document.getElementById('fam-sideEmpty');
+  const content = document.getElementById('fam-sideContent');
+  empty.style.display = 'none';
+  content.style.display = 'block';
+
+  const tags = p.components.map(c=>{
+    const hex = DOMAIN_COLOR_HEX[DATA.col_stats[c].domain];
+    return `<span class="comp-tag" style="background:${hex};">${c}</span>`;
+  }).join('');
+
+  const armsHtml = p.arms.map(a=>`<li>${a}</li>`).join('');
+
+  content.innerHTML = `
+    <span class="badge" style="color:var(--accent);">Profile &middot; ${p.family}</span>
+    <h2 style="color:var(--accent);">${p.id}</h2>
+    <h3>N<sub>c</sub> = ${p.Nc} components &middot; N<sub>a</sub> = ${p.Na} arm${p.Na>1?'s':''}</h3>
+    <p class="lbl">Components in this profile</p>
+    <div class="comp-tags">${tags}</div>
+    <div class="arm-list">
+      <p class="lbl">Trial arms (study &ndash; arm)</p>
+      <ol>${armsHtml}</ol>
+    </div>
+  `;
+}
+
+function clearSide(){
+  document.getElementById('fam-sideEmpty').style.display = 'block';
+  document.getElementById('fam-sideContent').style.display = 'none';
+}
+
+function togglePin(p, rowTh, tr){
+  const alreadyPinned = rowTh.classList.contains('pinned');
+  document.querySelectorAll('.rowlabel.pinned').forEach(el=> el.classList.remove('pinned'));
+  document.querySelectorAll('tr.rowtr.pinned').forEach(el=> el.classList.remove('pinned'));
+  const sideEl = document.getElementById('fam-side');
+  if(alreadyPinned){
+    pinned = null;
+    if(sideEl) sideEl.classList.remove('locked');
+    clearSide();
+  } else {
+    rowTh.classList.add('pinned');
+    tr.classList.add('pinned');
+    pinned = p.id;
+    if(sideEl) sideEl.classList.add('locked');
+    showProfile(p);
+  }
+}
+
+buildLegend();
+buildTabs();
+renderGroup(activeGroupKey);
+
+})();
+</script>
+<script>
+(function(){
+
+const AGE_DATA = {"n_ado": 7, "n_adu": 93, "columns": ["TA", "CF", "PSE", "GOAL", "RP", "BEH", "CRI", "REL", "SG", "PSS", "SM", "COG", "NT", "MIND", "INT", "FAM", "GP", "AMB", "ID", "EMO"], "col_stats": {"BEH": {"full_name": "Behavioural activation and modification", "definition": "Activity scheduling, behavioural routines, and structured activation to counter withdrawal, avoidance, or dysregulated routines.", "domain": "Behavioural domain", "ado_n": 4, "ado_pct": 57.1, "adu_n": 63, "adu_pct": 67.7}, "CRI": {"full_name": "Crisis management", "definition": "Plan ahead for warning signs and emergencies, including safety planning and steps to take during a crisis or relapse.", "domain": "Behavioural domain", "ado_n": 4, "ado_pct": 57.1, "adu_n": 19, "adu_pct": 20.4}, "REL": {"full_name": "Relaxation", "definition": "Techniques such as progressive muscle relaxation or breathing exercises to reduce physiological arousal.", "domain": "Behavioural domain", "ado_n": 2, "ado_pct": 28.6, "adu_n": 15, "adu_pct": 16.1}, "SG": {"full_name": "Skills generalization", "definition": "Support transferring skills learned in session to daily life through practice, homework, or real-world rehearsal.", "domain": "Behavioural domain", "ado_n": 6, "ado_pct": 85.7, "adu_n": 43, "adu_pct": 46.2}, "MIND": {"full_name": "Mindfulness", "definition": "Present-moment awareness practices used to reduce reactivity and support emotional regulation.", "domain": "Cognitive domain", "ado_n": 2, "ado_pct": 28.6, "adu_n": 12, "adu_pct": 12.9}, "PSS": {"full_name": "Problem-solving", "definition": "Teach a structured approach to defining problems, generating options, and selecting/evaluating solutions.", "domain": "Behavioural domain", "ado_n": 5, "ado_pct": 71.4, "adu_n": 38, "adu_pct": 40.9}, "RP": {"full_name": "Relapse prevention", "definition": "Identify early warning signs and triggers, and build a personalised plan to prevent or manage relapse.", "domain": "Common factors", "ado_n": 6, "ado_pct": 85.7, "adu_n": 75, "adu_pct": 80.6}, "SM": {"full_name": "Self-monitoring", "definition": "Track mood, symptoms, sleep, or behaviour over time, often via diaries or structured logs.", "domain": "Behavioural domain", "ado_n": 6, "ado_pct": 85.7, "adu_n": 61, "adu_pct": 65.6}, "CF": {"full_name": "Case formulation", "definition": "A shared, individualised understanding of how the person's difficulties developed and are maintained, used to guide treatment.", "domain": "Common factors", "ado_n": 4, "ado_pct": 57.1, "adu_n": 45, "adu_pct": 48.4}, "COG": {"full_name": "Cognitive restructuring", "definition": "Identify and challenge unhelpful thoughts and beliefs, building more balanced and adaptive ways of thinking.", "domain": "Cognitive domain", "ado_n": 2, "ado_pct": 28.6, "adu_n": 34, "adu_pct": 36.6}, "GOAL": {"full_name": "Goal setting", "definition": "Set concrete, individualised treatment goals and track progress toward them across sessions.", "domain": "Common factors", "ado_n": 3, "ado_pct": 42.9, "adu_n": 31, "adu_pct": 33.3}, "NT": {"full_name": "Neurocognitive training", "definition": "Structured exercises targeting attention, memory, and executive function.", "domain": "Cognitive domain", "ado_n": 0, "ado_pct": 0.0, "adu_n": 5, "adu_pct": 5.4}, "PSE": {"full_name": "Psychoeducation", "definition": "Provide information about the condition, its course, and its treatment to the person and/or their family.", "domain": "Common factors", "ado_n": 7, "ado_pct": 100.0, "adu_n": 87, "adu_pct": 93.5}, "EMO": {"full_name": "Emotion recognition and regulation", "definition": "Recognise, label, and regulate emotional states, building tolerance for distress and reducing emotional reactivity.", "domain": "Intrapersonal domain", "ado_n": 3, "ado_pct": 42.9, "adu_n": 38, "adu_pct": 40.9}, "AMB": {"full_name": "Address ambivalence and motivation", "definition": "Explore and resolve mixed feelings about change, treatment adherence, or recovery, strengthening the person's own motivation to engage.", "domain": "Intrapersonal domain", "ado_n": 4, "ado_pct": 57.1, "adu_n": 36, "adu_pct": 38.7}, "FAM": {"full_name": "Family interactions", "definition": "Involve family members or carers in treatment: psychoeducation, communication training, and reducing expressed emotion.", "domain": "Interpersonal domain", "ado_n": 6, "ado_pct": 85.7, "adu_n": 27, "adu_pct": 29.0}, "GP": {"full_name": "Group processes", "definition": "Use the dynamics of a therapy group itself (peer feedback, shared experience, mutual support) as a change mechanism.", "domain": "Interpersonal domain", "ado_n": 2, "ado_pct": 28.6, "adu_n": 20, "adu_pct": 21.5}, "ID": {"full_name": "Identity and self-esteem", "definition": "Work on self-esteem, self-image, and personal identity, especially as shaped by the illness experience.", "domain": "Intrapersonal domain", "ado_n": 1, "ado_pct": 14.3, "adu_n": 35, "adu_pct": 37.6}, "INT": {"full_name": "Interpersonal skills", "definition": "Build skills for clear communication, assertiveness, and navigating interpersonal conflict.", "domain": "Interpersonal domain", "ado_n": 4, "ado_pct": 57.1, "adu_n": 39, "adu_pct": 41.9}, "TA": {"full_name": "Therapeutic relationship/alliance", "definition": "Focused, deliberate use of the therapeutic relationship itself as a vehicle for change.", "domain": "Common factors", "ado_n": 4, "ado_pct": 57.1, "adu_n": 52, "adu_pct": 55.9}}};
+
+const AGE_DOMAIN_COLOR_HEX = {
+  'Common factors': '#7eab55',
+  'Behavioural domain': '#f5c242',
+  'Cognitive domain': '#489dd0',
+  'Interpersonal domain': '#93358f',
+  'Intrapersonal domain': '#de8344'
+};
+const AGE_DOMAIN_ORDER = ['Common factors','Behavioural domain','Cognitive domain','Interpersonal domain','Intrapersonal domain'];
+
+let agePinned = null;
+
+function buildAgeLegend(){
+  const el = document.getElementById('age-legend');
+  AGE_DOMAIN_ORDER.forEach(dom=>{
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<span class="swatch" style="background:${AGE_DOMAIN_COLOR_HEX[dom]}"></span>${dom}`;
+    el.appendChild(item);
+  });
+  const sep = document.createElement('div'); sep.className = 'legend-sep'; el.appendChild(sep);
+  const adu = document.createElement('div'); adu.className = 'legend-item';
+  adu.innerHTML = `<span class="legend-bar-sample adu" style="background:${AGE_DOMAIN_COLOR_HEX['Common factors']}"></span>Adults (n=${AGE_DATA.n_adu})`;
+  el.appendChild(adu);
+  const ado = document.createElement('div'); ado.className = 'legend-item';
+  ado.innerHTML = `<span class="legend-bar-sample ado"></span>Adolescents (n=${AGE_DATA.n_ado})`;
+  el.appendChild(ado);
+}
+
+function buildAgeRows(){
+  document.getElementById('age-nAdoHeader').textContent = AGE_DATA.n_ado;
+  document.getElementById('age-nAduHeader').textContent = AGE_DATA.n_adu;
+
+  const holder = document.getElementById('age-rowsHolder');
+  holder.innerHTML = '';
+  let lastDomain = null;
+  AGE_DATA.columns.forEach(col=>{
+    const s = AGE_DATA.col_stats[col];
+    const hex = AGE_DOMAIN_COLOR_HEX[s.domain];
+    if(s.domain !== lastDomain){
+      const head = document.createElement('div');
+      head.className = 'age-domain-head';
+      head.style.color = hex;
+      head.textContent = s.domain;
+      holder.appendChild(head);
+      lastDomain = s.domain;
+    }
+    const row = document.createElement('div');
+    row.className = 'age-row';
+    row.dataset.col = col;
+    row.innerHTML = `
+      <div class="age-label">
+        <span class="age-abbr">${col}</span>
+        <span class="age-name">${s.full_name}</span>
+      </div>
+      <div class="age-bars">
+        <div class="age-bar-row">
+          <span class="age-bar-tag">ADU</span>
+          <div class="age-bar-track"><div class="age-bar-fill" style="width:${s.adu_pct}%; background:${hex};"></div></div>
+          <span class="age-bar-pct">${s.adu_pct}%</span>
+        </div>
+        <div class="age-bar-row">
+          <span class="age-bar-tag">ADO</span>
+          <div class="age-bar-track"><div class="age-bar-fill ado" style="width:${s.ado_pct}%; background:${hex};"></div></div>
+          <span class="age-bar-pct">${s.ado_pct}%</span>
+        </div>
+      </div>
+    `;
+    row.addEventListener('mouseenter', ()=>{ if(!agePinned) showAgeComponent(col); });
+    row.addEventListener('mouseleave', ()=>{ if(!agePinned) clearAgeSide(); });
+    row.addEventListener('click', ()=> toggleAgePin(col, row));
+    holder.appendChild(row);
+  });
+}
+
+function showAgeComponent(col){
+  const s = AGE_DATA.col_stats[col];
+  const hex = AGE_DOMAIN_COLOR_HEX[s.domain];
+  const empty = document.getElementById('age-sideEmpty');
+  const content = document.getElementById('age-sideContent');
+  empty.style.display = 'none';
+  content.style.display = 'block';
+
+  const diff = s.ado_pct - s.adu_pct;
+  const diffClass = Math.abs(diff) < 5 ? 'flat' : (diff > 0 ? 'pos' : 'neg');
+  const diffSign = diff > 0 ? '+' : '';
+
+  content.innerHTML = `
+    <span class="badge" style="color:${hex};">${s.domain}</span>
+    <h2 style="color:${hex};">${col}</h2>
+    <h3>${s.full_name}</h3>
+    <p class="lbl">Definition</p>
+    <p class="def">${s.definition}</p>
+    <div class="stat-box">
+      <div class="stat-lbl">Adolescent arms containing this component</div>
+      <div class="stat-val">${s.ado_n} <small>of ${AGE_DATA.n_ado} (${s.ado_pct}%)</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-lbl">Adult arms containing this component</div>
+      <div class="stat-val">${s.adu_n} <small>of ${AGE_DATA.n_adu} (${s.adu_pct}%)</small></div>
+    </div>
+    <div class="delta-box">
+      <div class="stat-lbl">Difference (adolescents &minus; adults)</div>
+      <div class="delta-val ${diffClass}">${diffSign}${diff.toFixed(1)} pp</div>
+    </div>
+  `;
+}
+
+function clearAgeSide(){
+  document.getElementById('age-sideEmpty').style.display = 'block';
+  document.getElementById('age-sideContent').style.display = 'none';
+}
+
+function toggleAgePin(col, row){
+  const already = row.classList.contains('pinned');
+  document.querySelectorAll('.age-row.pinned').forEach(el=> el.classList.remove('pinned'));
+  const sideEl = document.getElementById('age-side');
+  if(already){
+    agePinned = null;
+    if(sideEl) sideEl.classList.remove('locked');
+    clearAgeSide();
+  } else {
+    row.classList.add('pinned');
+    agePinned = col;
+    if(sideEl) sideEl.classList.add('locked');
+    showAgeComponent(col);
+  }
+}
+
+buildAgeLegend();
+buildAgeRows();
+
+})();
+</script>
+<script>
+(function(){
+  var tabs = document.querySelectorAll('.tab-top');
+  var panes = {
+    tax: document.getElementById('pane-tax'),
+    intv: document.getElementById('pane-intv'),
+    fam: document.getElementById('pane-fam'),
+    age: document.getElementById('pane-age')
+  };
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      var key = t.dataset.tab;
+      tabs.forEach(function(el){ el.classList.toggle('active', el === t); });
+      Object.keys(panes).forEach(function(k){
+        panes[k].hidden = (k !== key);
+      });
+    });
+  });
+})();
+</script>
+
+<div class="modal-overlay" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle" hidden>
+  <div class="modal-box">
+    <button class="modal-close" id="infoClose" type="button" aria-label="Close">&times;</button>
+    <h2 id="infoModalTitle">Sources &amp; Citations</h2>
+    <h3>This taxonomy &amp; profile structure</h3>
+    <p>The empirical results presented here (component frequencies, profile structure, intervention groupings) were developed in:</p>
+    <p class="cite" style="border-top:0;padding-top:0">Cadorin C, Pizzocri L, Tomei G, Dumitru E, Blithikioti C, Logullo P, Lutz W, Furukawa TA, Torrent Font C, Cristea IA. Dismantling evidence-based bipolar disorders into transtheoretical components: a meta-research study. (preprint)</p>
+    <h3>Underlying randomized controlled trials</h3>
+    <p>The RCTs analyzed in this work come from the following component network meta-analysis:</p>
+    <p class="cite">Miklowitz DJ, Efthimiou O, Furukawa TA, Scott J, McLaren R, Geddes JR, et al. Adjunctive Psychotherapy for Bipolar Disorder: A Systematic Review and Component Network Meta-analysis. <i>JAMA Psychiatry</i>. 2021;78(2):141-50.</p>
+  </div>
+</div>
+<script>
+(function(){
+  var m=document.getElementById('infoModal'), b=document.getElementById('infoBtn'), c=document.getElementById('infoClose');
+  function open(){ m.hidden=false; c.focus(); }
+  function close(){ m.hidden=true; b.focus(); }
+  b.addEventListener('click',open);
+  c.addEventListener('click',close);
+  m.addEventListener('click',function(e){ if(e.target===m) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !m.hidden) close(); });
+})();
+</script>
+</body>
+</html>
