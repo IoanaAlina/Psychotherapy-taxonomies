@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<!--
+  Interactive companion to:
+  Tomei G, Pizzocri L, Blithikioti C, Gómez-Gómez I, Cadorin C, Dumitru E, Logullo P, Lutz W, Furukawa TA, Cardi V, Cristea IA.
+  Dismantling evidence-based psychological interventions for adults with eating disorders into transtheoretical components: a meta-research study.
+  Manuscript submitted for publication, 2026.
+  Data: https://doi.org/10.5281/zenodo.23937518
+  DECOMPOSE project (ERC grant agreement 101042701), University of Padova.
+  UPDATE ON PUBLICATION: replace "Manuscript submitted for publication, 2026." with the journal reference and DOI
+  (three places: this comment, the citation_* meta tags, and the #cite-text paragraph in the page footer).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eating Disorders &middot; Treatment Component Dashboard (Tomei et al., 2026)</title>
+<meta name="description" content="Interactive companion to Dismantling evidence-based psychological interventions for adults with eating disorders into transtheoretical components: a meta-research study (Tomei et al., 2026).">
+<meta name="citation_title" content="Dismantling evidence-based psychological interventions for adults with eating disorders into transtheoretical components: a meta-research study">
+<meta name="citation_author" content="Tomei, Giuliano">
+<meta name="citation_author" content="Pizzocri, Lorena">
+<meta name="citation_author" content="Blithikioti, Chrysanthi">
+<meta name="citation_author" content="Gómez-Gómez, Irene">
+<meta name="citation_author" content="Cadorin, Camilla">
+<meta name="citation_author" content="Dumitru, Elisa">
+<meta name="citation_author" content="Logullo, Patricia">
+<meta name="citation_author" content="Lutz, Wolfgang">
+<meta name="citation_author" content="Furukawa, Toshi A.">
+<meta name="citation_author" content="Cardi, Valentina">
+<meta name="citation_author" content="Cristea, Ioana Alina">
+<meta name="citation_publication_date" content="2026">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin:0; padding:0; }
+body{
+  background:#0a0d14;
+  color:#e9ecf4;
+  font-family:-apple-system,"Inter","Segoe UI",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{ max-width:1480px; margin:0 auto; padding:48px 40px 80px; }
+
+.dash-header .eyebrow{
+  font-size:12px; text-transform:uppercase; letter-spacing:.14em;
+  color:#b8c4ff; margin:0 0 14px; font-weight:600;
+}
+.dash-header h1{
+  font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  font-weight:700; font-size:40px; letter-spacing:0.2px; margin:0 0 10px; color:#f5f6fb;
+}
+.dash-header .lede{
+  max-width:900px; color:#8890a4; font-size:15px; line-height:1.6; margin:0 0 6px;
+}
+.dash-header .lede b{ color:#e9ecf4; font-weight:600; }
+
+.tabs-top{
+  display:flex; flex-wrap:wrap; gap:30px;
+  margin:32px 0 0; border-bottom:1px solid #232a3a;
+}
+.tab-top{
+  padding:10px 2px 14px; font-size:15.5px; color:#7d859c; cursor:pointer;
+  user-select:none; border-bottom:2px solid transparent; font-weight:500;
+  transition:color .15s ease, border-color .15s ease;
+}
+.tab-top:hover{ color:#c7cdea; }
+.tab-top.active{ color:#b8c4ff; font-weight:700; border-bottom-color:#b8c4ff; }
+
+.tabpane{ padding-top:34px; }
+.tabpane[hidden]{ display:none; }
+
+/* ---------- Taxonomy tab (scoped) ---------- */
+
+.tax-scope {
+  --bg: #0d1018; --surface: #151922; --border: #1f2535;
+  --text: #e4e8f2; --muted: #68728f; --accent: #b8c4ff;
+  display: block; background: var(--bg); color: var(--text);
+  font-family: 'DM Sans', sans-serif; padding: 8px 0 40px;
+}
+.tax-intro { width: 100%; max-width: 1500px; padding: 0 0 24px; }
+.tax-intro h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  letter-spacing: -0.4px; line-height: 1.25;
+}
+.tax-intro p{ font-size: 0.82rem; color: var(--muted); margin-top: 6px; font-weight: 300; }
+.tax-layout {
+  display: flex; flex-direction: row; align-items: flex-start;
+  gap: 40px; width: 100%; max-width: 1500px; padding: 0 48px;
+}
+#tax-chart-wrap { position: relative; flex: 0 0 auto; }
+#tax-center-label {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; width: 150px;
+}
+#tax-center-title {
+  font-family: 'DM Serif Display', serif; font-size: 1rem;
+  font-style: italic; color: var(--accent); line-height: 1.3;
+}
+#tax-info-panel {
+  flex: 1; min-width: 290px; max-width: 420px;
+  position: sticky; top: 32px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 26px; min-height: 380px;
+  max-height: calc(100vh - 64px); overflow-y: auto;
+  transition: border-color 0.2s;
+}
+#tax-info-panel.locked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent)44;
+}
+#tax-lock-badge {
+  display: none; align-items: center; gap: 6px;
+  margin-bottom: 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border); color: var(--accent);
+}
+#tax-lock-badge.on { display: flex; }
+#tax-unlock-btn {
+  margin-left: auto; cursor: pointer;
+  background: transparent; border: none; padding: 2px 4px;
+  color: var(--accent); display: flex; align-items: center;
+  opacity: 0.7; transition: opacity 0.15s;
+}
+#tax-unlock-btn:hover { opacity: 1; }
+.panel-idle { color: var(--muted); font-size: 0.83rem; line-height: 1.7; }
+.panel-idle strong {
+  display: block; font-size: 0.67rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 9px;
+}
+.cp { display: none; flex-direction: column; }
+.cp.on { display: flex; }
+.cp-tag {
+  display: inline-block; padding: 3px 11px; border-radius: 20px;
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-bottom: 13px; width: fit-content;
+}
+.cp-abbr {
+  font-family: 'DM Serif Display', serif; font-size: 2.1rem;
+  font-style: italic; line-height: 1; margin-bottom: 4px;
+}
+.cp-full { font-size: 0.93rem; font-weight: 500; color: var(--accent); margin-bottom: 16px; line-height: 1.35; }
+.sec-label {
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 7px;
+}
+.cp-def { font-size: 0.80rem; line-height: 1.65; color: #a4aec8; font-weight: 300; margin-bottom: 10px; }
+.cp-examples { padding-top: 10px; border-top: 1px solid var(--border); margin-top: 4px; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.tag {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px 10px;
+  font-size: 0.71rem; color: var(--muted); font-weight: 300;
+}
+.gp { display: none; flex-direction: column; }
+.gp.on { display: flex; }
+.gp-title {
+  font-family: 'DM Serif Display', serif; font-size: 1.4rem;
+  line-height: 1.2; margin-bottom: 14px;
+}
+.gp-members { display: flex; flex-direction: column; gap: 5px; }
+.gp-member {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 11px; border-radius: 8px; border: 1px solid; cursor: pointer;
+  transition: opacity 0.15s;
+}
+.gp-member:hover { opacity: 0.7; }
+.gp-abbr-text { font-weight: 600; font-size: 0.8rem; width: 86px; flex-shrink: 0; }
+.gp-name { font-size: 0.76rem; color: #a4aec8; flex: 1; line-height: 1.3; }
+path.comp-arc, path.grp-arc { cursor: pointer; }
+
+
+/* ---------- Intervention heatmap tab (scoped) ---------- */
+
+  .intv-scope{
+    --bg: #0a0d14;
+    --panel: #11151f;
+    --panel-2: #161b28;
+    --line: #232a3a;
+    --ink: #e9ecf4;
+    --muted: #8890a4;
+    --muted-2: #5c6478;
+    --accent: #d9c56b;
+
+    --c-beh: #f5c242;   /* Behavioural domain */
+    --c-cog: #489dd0;   /* Cognitive domain */
+    --c-bc:  #7eab55;   /* Common factors */
+    --c-emo: #de8344;   /* Intrapersonal domain */
+    --c-int: #93358f;   /* Interpersonal domain */
+
+    --c-beh-dim: #3a3221;
+    --c-cog-dim: #202f3d;
+    --c-bc-dim:  #26301f;
+    --c-emo-dim: #37271d;
+    --c-int-dim: #2c1c34;
+  }
+
+  .intv-scope{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .panel-intro h1{
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-weight: 400; font-style: italic;
+    font-size: 23px;
+    letter-spacing: 0.2px;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+  .panel-intro .eyebrow{
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  .panel-intro p.lede{
+    max-width: 860px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 6px;
+  }
+  .panel-intro p.lede b{ color: var(--ink); font-weight: 600; }
+  .panel-intro p.lede .k{ color: var(--ink); font-weight: 600; }
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap: 10px 22px;
+    margin: 28px 0 30px;
+    padding: 16px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .legend-item{ display:flex; align-items:center; gap:9px; font-size: 13px; color: var(--ink); }
+  .swatch{ width:13px; height:13px; border-radius:3px; flex:none; }
+
+  .layout{ display:grid; grid-template-columns: 1fr 340px; gap: 26px; align-items:start; }
+  @media (max-width: 980px){ .layout{ grid-template-columns: 1fr; } }
+
+  .main-panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px 26px 20px;
+    overflow-x: auto;
+  }
+
+  .section-title{
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--accent);
+    margin: 6px 0 2px;
+  }
+  .section-sub{ font-size: 12.5px; color: var(--muted-2); margin: 0 0 18px; }
+  .section-sub b{ color: var(--muted); font-weight: 600; }
+
+  table.heat{ border-collapse: collapse; font-size: 12px; }
+  table.heat th, table.heat td{ padding: 0; }
+
+  .colhead{
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    padding-bottom: 8px !important;
+    cursor: default;
+    height: 92px;
+    vertical-align: bottom;
+    user-select: none;
+    transition: color .12s ease;
+  }
+  .colhead:hover, .colhead.active{ color: var(--ink); font-weight: 700; }
+
+  .rowlabel{
+    text-align: right;
+    padding: 0 12px 0 0 !important;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: color .12s ease;
+  }
+  .rowlabel:hover{ color: var(--ink); }
+  .rowlabel.pinned{ color: var(--accent); font-weight: 700; }
+  .rowlabel .nc{ color: var(--muted-2); font-weight: 400; }
+
+  .cell{
+    width: 21px; height: 21px;
+    border: 3px solid var(--panel);
+    background: #1a2030;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .cell.dim{ opacity: 0.32; }
+  .cell.colactive{ outline: 1px solid rgba(255,255,255,0.35); outline-offset: -1px; }
+
+  tr.rowtr{ cursor: pointer; }
+  tr.rowtr:hover .cell{ filter: brightness(1.12); }
+  tr.rowtr.pinned .cell{ filter: brightness(1.18); outline: 1px solid rgba(217,197,107,0.55); outline-offset: -1px; }
+  tr.rowtr.pinned .rowlabel{ color: var(--accent); }
+
+  .side{
+    position: sticky; top: 30px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px 22px;
+    min-height: 200px;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .side.locked{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(217,197,107,0.35);
+  }
+  .side-empty{ color: var(--muted-2); font-size: 13.5px; line-height: 1.7; }
+  .side-empty .hint{ display:block; margin-bottom: 14px; }
+  .side-empty b{ color: var(--muted); }
+
+  .badge{
+    display:inline-block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 999px; border: 1px solid currentColor;
+    margin-bottom: 16px;
+  }
+  .side h2{
+    font-family: Georgia, serif; font-weight: 700; font-size: 30px; margin: 0 0 2px;
+  }
+  .side h3{ font-size: 16px; font-weight: 600; margin: 0 0 16px; color: var(--ink); }
+  .side .lbl{ font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted-2); margin: 0 0 6px; }
+  .side .def{ font-size: 13.5px; line-height: 1.65; color: #c7cbdb; margin-bottom: 20px; }
+
+  .stat-box{
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px;
+    padding: 13px 15px; margin-bottom: 12px;
+  }
+  .stat-box .stat-lbl{ font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .stat-box .stat-val{ font-size: 22px; font-weight: 700; color: var(--ink); }
+  .stat-box .stat-val small{ font-size: 13px; font-weight: 500; color: var(--muted); }
+
+  .arm-list{
+    margin-top: 4px;
+    border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  .arm-list .lbl{ margin-bottom: 10px; }
+  .arm-list ol{ margin:0; padding-left: 18px; }
+  .arm-list li{ font-size: 12.5px; line-height: 1.9; color: #c7cbdb; }
+
+  .comp-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom: 18px; }
+  .comp-tag{
+    font-size: 11px; padding: 4px 9px; border-radius: 6px; font-weight: 600;
+    color: #10131c;
+  }
+
+  .intv-scope footer{ margin-top: 40px; color: var(--muted-2); font-size: 12px; line-height: 1.7; }
+  .intv-scope footer a{ color: var(--muted); }
+
+  ::-webkit-scrollbar{ width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb{ background: #2a3242; border-radius: 8px; }
+  ::-webkit-scrollbar-track{ background: transparent; }
+
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:#2a3242; border-radius:8px; }
+::-webkit-scrollbar-track{ background:transparent; }
+
+  .await-note{
+    display:none; margin: 0 0 22px; padding: 13px 16px;
+    background: var(--panel-2); border: 1px dashed var(--line); border-radius: 9px;
+    color: var(--muted); font-size: 13px; line-height: 1.6;
+  }
+  .await-note b{ color: var(--ink); font-weight: 600; }
+
+/* ---------- Citation (header line + page footer) ---------- */
+.cite-line{ margin:14px 0 0; font-size:13px; color:#8890a4; }
+.cite-line a{ color:#b8c4ff; text-decoration:none; border-bottom:1px dotted #b8c4ff; }
+.cite-line a:hover{ color:#e9ecf4; border-bottom-color:#e9ecf4; }
+.cite-footer{
+  margin-top:56px; padding:22px 24px; background:#11151f;
+  border:1px solid #232a3a; border-left:3px solid #b8c4ff; border-radius:10px;
+  color:#8890a4; font-size:13px; line-height:1.65;
+}
+.cite-footer .cite-lbl{
+  font-size:11px; text-transform:uppercase; letter-spacing:.12em;
+  color:#b8c4ff; font-weight:600; margin:0 0 8px;
+}
+.cite-footer #cite-text{ color:#e9ecf4; margin:0 0 12px; }
+.cite-footer #cite-text i{ color:#e9ecf4; }
+.cite-footer a{ color:#b8c4ff; }
+.cite-footer .cite-meta{ margin:0 0 6px; }
+.cite-copy{
+  margin-top:12px; padding:6px 12px; font-size:12px; font-weight:600;
+  background:transparent; color:#b8c4ff; border:1px solid #b8c4ff;
+  border-radius:6px; cursor:pointer;
+}
+.cite-copy:hover{ background:#b8c4ff1a; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="dash-header">
+    <p class="eyebrow">Eating Disorders &middot; Psychological Interventions</p>
+    <h1>Treatment Component Dashboard</h1>
+    <p class="lede">
+      An evidence-based taxonomy of <b>26 psychological treatment components</b>, grouped into <b>5 thematic domains</b>,
+      together with the empirical intervention-profile structure observed across <b><span id="hdr-an-arms"></span> randomised treatment arms</b> for <b>Anorexia Nervosa</b>
+      and <b><span id="hdr-bn-arms"></span></b> for <b>Bulimia Nervosa</b>.
+    </p>
+    <p class="cite-line">Interactive companion to Tomei et al. (2026) &middot; <a href="#how-to-cite">How to cite</a></p>
+  </div>
+
+  <div class="tabs-top" id="tabsTop">
+    <div class="tab-top active" data-tab="tax">Treatment Component Taxonomy</div>
+    <div class="tab-top" data-tab="an">Anorexia Nervosa</div>
+    <div class="tab-top" data-tab="bn">Bulimia Nervosa</div>
+  </div>
+
+  <div class="tabpane" id="pane-tax">
+    <div class="tax-scope">
+
+<div class="tax-intro">
+  <h1>Eating Disorders —<br>Psychological Treatment Component Taxonomy</h1>
+  <p>Hover the inner ring to explore thematic domains · hover the outer ring for definitions · click to lock/unlock the panel</p>
+</div>
+<div class="tax-layout">
+  <div id="tax-chart-wrap">
+    <div id="tax-center-label">
+      <div id="tax-center-title">Eating<br>Disorders</div>
+    </div>
+  </div>
+  <div id="tax-info-panel">
+    <div id="tax-lock-badge">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <rect x="2" y="5" width="8" height="6" rx="1.5" fill="currentColor" opacity="0.8"/>
+        <path d="M4 5V3.5a2 2 0 1 1 4 0V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      </svg>
+      <button id="tax-unlock-btn" title="Unlock">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div id="tax-idle-msg" class="panel-idle">
+      <strong>How to explore</strong>
+      Hover the <em>inner ring</em> to see a thematic domain and its components.<br><br>
+      Hover the <em>outer ring</em> to see a component's full name, definition, and protocol elements.<br><br>
+      <strong style="color:var(--accent)">Click</strong> a segment to lock the panel and scroll the content.
+    </div>
+    <div id="tax-cp-panel" class="cp">
+      <span class="cp-tag" id="tax-cp-tag"></span>
+      <div class="cp-abbr" id="tax-cp-abbr"></div>
+      <div class="cp-full" id="tax-cp-full"></div>
+      <div id="tax-cp-body"></div>
+    </div>
+    <div id="tax-gp-panel" class="gp">
+      <div class="gp-title" id="tax-gp-title"></div>
+      <div class="gp-members" id="tax-gp-members"></div>
+    </div>
+  </div>
+</div>
+
+
+    </div>
+  </div>
+
+  <div class="tabpane" id="pane-an" hidden>
+    <div class="intv-scope">
+<div class="panel-intro">
+    <p class="eyebrow">Anorexia Nervosa &middot; Psychological Interventions</p>
+    <h1>Intervention Component &amp; Profile Heatmap</h1>
+    <p class="lede">
+      An empirical map of <span class="k">26 psychological treatment components</span>, grouped into
+      <span class="k">5 thematic domains</span>, observed across <span class="k"><span id="an-nArms"></span> randomised treatment arms</span> for Anorexia Nervosa.
+      Combining components arm-by-arm yields <span class="k"><span id="an-nProf"></span> unique intervention profiles</span> &mdash;
+      <span class="k"><span id="an-nMultiLede"></span> shared by two or more arms</span>, and <span class="k"><span id="an-nSingleLede"></span> unique to a single arm</span>.
+    </p>
+    <p class="lede">Hover a column to see the component's definition and prevalence. Hover or click a row to see which trial arms share that exact profile.</p>
+  </div>
+
+  <div class="legend" id="an-legend"></div>
+
+  <div class="layout">
+    <div class="main-panel" id="an-mainPanel">
+
+      <div class="await-note" id="an-await"><b>Arm-level coding not yet loaded.</b> The Anorexia Nervosa heatmap fills in automatically once the coded treatment arms are added; column labels and definitions are already active.</div>
+
+      <div class="section-title">Multi-arm profiles</div>
+      <p class="section-sub"><b id="an-nMulti"></b> profiles represented by &ge;2 arms &middot; ordered by N<sub>a</sub> (number of arms) &middot; profile numbers as in Table S10</p>
+      <div id="an-multiTableHolder"></div>
+
+      <div id="an-singleBlock">
+      <div class="section-title" style="margin-top:38px;">Single-arm profiles</div>
+      <p class="section-sub"><b id="an-nSingle"></b> profiles represented by a single arm &middot; ordered by N<sub>c</sub> (<span id="an-singleRange"></span>)</p>
+      <div id="an-singleTableHolder"></div>
+      </div>
+
+    </div>
+
+    <aside class="side" id="an-side">
+      <div class="side-empty" id="an-sideEmpty">
+        <span class="hint"><b>Hover a column label</b> to see a component's full name, definition, and how often it appears across arms and profiles.</span>
+        <span class="hint"><b>Hover a row label</b> to preview the arms sharing that profile.</span>
+        <span class="hint"><b>Click a row label</b> to pin the panel open and scroll the full arm list.</span>
+      </div>
+      <div id="an-sideContent" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <footer>
+    Data derived from the consensus coding of treatment components for each of the <span id="an-nArmsFoot"></span> treatment arms included in the Anorexia Nervosa review.
+    N<sub>c</sub> = number of components present in the profile &middot; N<sub>a</sub> = number of treatment arms represented by the profile.
+  </footer>
+    </div>
+  </div>
+
+  <div class="tabpane" id="pane-bn" hidden>
+    <div class="intv-scope">
+<div class="panel-intro">
+    <p class="eyebrow">Bulimia Nervosa &middot; Psychological Interventions</p>
+    <h1>Intervention Component &amp; Profile Heatmap</h1>
+    <p class="lede">
+      An empirical map of <span class="k">26 psychological treatment components</span>, grouped into
+      <span class="k">5 thematic domains</span>, observed across <span class="k"><span id="bn-nArms"></span> randomised treatment arms</span> for Bulimia Nervosa.
+      Combining components arm-by-arm yields <span class="k"><span id="bn-nProf"></span> unique intervention profiles</span> &mdash;
+      <span class="k"><span id="bn-nMultiLede"></span> shared by two or more arms</span>, and <span class="k"><span id="bn-nSingleLede"></span> unique to a single arm</span>.
+    </p>
+    <p class="lede">Hover a column to see the component's definition and prevalence. Hover or click a row to see which trial arms share that exact profile.</p>
+  </div>
+
+  <div class="legend" id="bn-legend"></div>
+
+  <div class="layout">
+    <div class="main-panel" id="bn-mainPanel">
+
+      <div class="await-note" id="bn-await"><b>Arm-level coding not yet loaded.</b> The Bulimia Nervosa heatmap fills in automatically once the coded treatment arms are added; column labels and definitions are already active.</div>
+
+      <div class="section-title">Multi-arm profiles</div>
+      <p class="section-sub"><b id="bn-nMulti"></b> profiles represented by &ge;2 arms &middot; ordered by N<sub>a</sub> (number of arms) &middot; profile numbers as in Table S11</p>
+      <div id="bn-multiTableHolder"></div>
+
+      <div id="bn-singleBlock">
+      <div class="section-title" style="margin-top:38px;">Single-arm profiles</div>
+      <p class="section-sub"><b id="bn-nSingle"></b> profiles represented by a single arm &middot; ordered by N<sub>c</sub> (<span id="bn-singleRange"></span>)</p>
+      <div id="bn-singleTableHolder"></div>
+      </div>
+
+    </div>
+
+    <aside class="side" id="bn-side">
+      <div class="side-empty" id="bn-sideEmpty">
+        <span class="hint"><b>Hover a column label</b> to see a component's full name, definition, and how often it appears across arms and profiles.</span>
+        <span class="hint"><b>Hover a row label</b> to preview the arms sharing that profile.</span>
+        <span class="hint"><b>Click a row label</b> to pin the panel open and scroll the full arm list.</span>
+      </div>
+      <div id="bn-sideContent" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <footer>
+    Data derived from the consensus coding of treatment components for each of the <span id="bn-nArmsFoot"></span> treatment arms included in the Bulimia Nervosa review.
+    N<sub>c</sub> = number of components present in the profile &middot; N<sub>a</sub> = number of treatment arms represented by the profile.
+  </footer>
+    </div>
+  </div>
+
+  <footer class="cite-footer" id="how-to-cite">
+    <p class="cite-lbl">How to cite</p>
+    <p id="cite-text">Tomei G, Pizzocri L, Blithikioti C, Gómez-Gómez I, Cadorin C, Dumitru E, Logullo P, Lutz W, Furukawa TA, Cardi V, Cristea IA. Dismantling evidence-based psychological interventions for adults with eating disorders into transtheoretical components: a meta-research study. Manuscript submitted for publication, 2026.</p>
+    <p class="cite-meta">If you use this visualisation, please cite the paper above.
+      Component definitions as in Table 1 of the paper; arm-level coding and profile numbers as in Supplementary Tables S8&ndash;S11.
+      Data: <a href="https://doi.org/10.5281/zenodo.23937518" target="_blank" rel="noopener">doi:10.5281/zenodo.23937518</a>.</p>
+    <p class="cite-meta">Developed within the DECOMPOSE project, funded by the European Research Council (grant agreement 101042701), Department of General Psychology, University of Padova.</p>
+    <button class="cite-copy" id="cite-copy" type="button">Copy citation</button>
+  </footer>
+
+</div>
+
+<script>
+window.ED_TAX = {
+ "groups": [
+  {
+   "id": 0,
+   "label": "Common factors",
+   "hmLabel": "Common factors",
+   "color": "#7eab55",
+   "members": [
+    "TA",
+    "CF",
+    "GST",
+    "PSED",
+    "RP"
+   ]
+  },
+  {
+   "id": 1,
+   "label": "Behavioural",
+   "hmLabel": "Behavioural domain",
+   "color": "#f5c242",
+   "members": [
+    "HMW",
+    "S-MONITOR",
+    "BEHAV",
+    "PSS",
+    "NWM",
+    "BSW",
+    "REL",
+    "HR-MONITOR"
+   ]
+  },
+  {
+   "id": 2,
+   "label": "Cognitive",
+   "hmLabel": "Cognitive domain",
+   "color": "#489dd0",
+   "members": [
+    "COG",
+    "SSG",
+    "CR",
+    "MIND"
+   ]
+  },
+  {
+   "id": 3,
+   "label": "Interpersonal",
+   "hmLabel": "Interpersonal domain",
+   "color": "#93358f",
+   "members": [
+    "INT",
+    "FAM",
+    "STR",
+    "SUPVAL",
+    "COACHSO",
+    "GRPSTR"
+   ]
+  },
+  {
+   "id": 4,
+   "label": "Intrapersonal",
+   "hmLabel": "Intrapersonal domain",
+   "color": "#de8344",
+   "members": [
+    "AMB",
+    "EMOT",
+    "IDSELF"
+   ]
+  }
+ ],
+ "components": [
+  {
+   "abbr": "TA",
+   "full": "Therapeutic alliance",
+   "def": "Specific focus on establishing a collaborative relationship between therapist and the patient that aims to promote a positive emotional bond and agreement on treatment goals. It includes non-specific elements of therapy, such as the instillation of hope and emotional support.",
+   "tags": []
+  },
+  {
+   "abbr": "CF",
+   "full": "Case formulation",
+   "def": "Case formulation is a structured, collaborative clinical process aimed at developing a hypothetical model that explains the dynamic interaction between predisposing, precipitating and maintaining factors contributing to a patient’s clinical presentation. It involves a comprehensive assessment not only of the current state of the eating problem, but also of the patient’s personal and family history, psychosocial functioning and broader psychological and physical health context, in order to understand the meaning and role of symptoms within the patient’s life and personality.",
+   "tags": [
+    "assessment of weight related behaviours",
+    "assessment of eating habits",
+    "assessment of body shapes attitudes",
+    "functional analysis",
+    "functional analysis specific to physical activity",
+    "assessment of interpersonal functioning",
+    "assessment of personality traits and personality structure",
+    "written, narrative case formulation",
+    "diagrammatic case formulation",
+    "reformulation letter",
+    "treatment history"
+   ]
+  },
+  {
+   "abbr": "GST",
+   "full": "Establishing treatment goals",
+   "def": "A process in which therapist and patient collaboratively identify and agree on clear, measurable, and actionable objectives that will inform and guide treatment, and which can be used as a proxy to assess treatment progress.",
+   "tags": [
+    "treatment contract"
+   ]
+  },
+  {
+   "abbr": "AMB",
+   "full": "Addressing ambivalence and motivation",
+   "def": "Therapeutic intervention aimed at improving a patient’s motivation to engage in the treatment process. It encompasses the acknowledgment and validation of the ambivalence that often accompanies change. Patients are invited to reflect on their values, goals, and lived experiences, exploring the costs and benefits of the eating disorder. It aims at strengthening self-efficacy and treatment adherence by focusing on the patient’s capacity for change.",
+   "tags": [
+    "motivational interviewing",
+    "addressing ambivalence",
+    "project forward (patient’s hope and dreams for the future) and back (patient’s life before the ED)",
+    "addressing the conflict",
+    "motivational readiness ruler",
+    "writing exercises (e.g. letter to AN as a friend or enemy)",
+    "improving on self-efficacy",
+    "exploration of personal values"
+   ]
+  },
+  {
+   "abbr": "PSED",
+   "full": "Psychoeducation",
+   "def": "Provision of information aimed at increasing the patient’s understanding of the disorder such as its symptoms, causes, development and health consequences. Psychoeducation also involves explaining the treatment rationale, helping patients to understand the goals and methods of the therapeutic approach.",
+   "tags": [
+    "media literacy",
+    "explanation of the treatment rationale and the therapeutic model",
+    "physical activity psychoeducation",
+    "education about medical risks",
+    "handouts, videotapes and books given to the patients and their families"
+   ]
+  },
+  {
+   "abbr": "HMW",
+   "full": "Homework",
+   "def": "Tasks assigned to the patient by the therapist, to be done between sessions. The objective is to identify specific problematic patterns and to experiment with changes in behavior. The given homework is revised in the following session. In some cases, the patient is provided with ad-hoc material (e.g. workbooks, nutritional diary, etc.).",
+   "tags": []
+  },
+  {
+   "abbr": "S-MONITOR",
+   "full": "Self-monitoring",
+   "def": "The real-time, ongoing recording of behaviors, thoughts, feelings and events throughout treatment (e.g. records of food and liquid intake, episodes of bingeing/purging). It helps patients to gain awareness of what they are doing, thinking, and feeling in the moment.",
+   "tags": [
+    "food diary",
+    "dysfunctional thoughts records",
+    "logbook",
+    "electronic self-monitoring through smartphone apps"
+   ]
+  },
+  {
+   "abbr": "COG",
+   "full": "Addressing cognitions and beliefs",
+   "def": "Identification and reframing of dysfunctional cognitions and beliefs. This includes identifying and challenging cognitive distortions (e.g. perfectionism and all-or-nothing thinking), exploring patient’s rules about food and eating, and replacing them with more functional alternatives. In some cases, the therapist teaches the patient to observe her cognitive process (metacognition) and/or to distance herself from her thoughts.",
+   "tags": [
+    "cognitive restructuring",
+    "challenging overevaluation of weight and shape",
+    "metacognition training",
+    "cognitive defusion",
+    "cognitive biases modification",
+    "reattribution techniques",
+    "work on schemas and early experiences",
+    "clarification",
+    "Socratic dialogue"
+   ]
+  },
+  {
+   "abbr": "BEHAV",
+   "full": "Behavioural modification",
+   "def": "Identification and modification of dysfunctional or unhealthy behaviors by experiencing and consolidating alternative functional behaviors (e.g. scheduling pleasant activities) or modifying environmental and situational triggers (e.g. restricting eating to one room in the house).",
+   "tags": [
+    "addressing safety behaviours (patient body checking, weight monitoring) Alternative behaviours",
+    "stimulus control",
+    "delaying binge or purge",
+    "exposure and response prevention"
+   ]
+  },
+  {
+   "abbr": "PSS",
+   "full": "Problem solving",
+   "def": "A set of skills to help identify and reach meaningful personal goals and/or address challenges in a functional way.",
+   "tags": [
+    "coping skills training",
+    "decision skills"
+   ]
+  },
+  {
+   "abbr": "INT",
+   "full": "Interpersonal skills",
+   "def": "Helping the patient improve the overall quality and effectiveness of their relationships with others. It involves the assessment of how well they maintain meaningful connections and manage interpersonal challenges and disputes. During the course of therapy, interpersonal relationships can be enhanced through communication and interpersonal problem-solving skills.",
+   "tags": [
+    "interpersonal functioning",
+    "communication skills",
+    "mentalization",
+    "role transitions",
+    "interpersonal role disputes",
+    "assertiveness training",
+    "verbal communication skills",
+    "non-verbal communication skills"
+   ]
+  },
+  {
+   "abbr": "EMOT",
+   "full": "Emotion awareness and regulation",
+   "def": "Emotional and awareness and regulation is a two-dimensional component. Awareness involves the ability to identify, label, and express emotions, recognize emotional triggers, link emotions to relational context and to present and past experiences. Regulation includes strategies aimed at managing and tolerating emotional states to reduce reactivity and vulnerability, while promoting more adaptive responses.",
+   "tags": [
+    "self-regulate emotions",
+    "emotional labelling",
+    "learning to distance from emotions",
+    "exploring and contacting unassimilated feelings"
+   ]
+  },
+  {
+   "abbr": "NWM",
+   "full": "Nutrition and weight management",
+   "def": "Management of patient’s nutrition and activities aimed at restoring weight such as learning how to prepare balanced meals, plan regular meals, diversify food intake, setting a target body weight range and planning the weighing session.",
+   "tags": [
+    "regular meals",
+    "meal monitoring",
+    "nutritional counselling",
+    "strategic planning of weighing session",
+    "education about weight checking, weight goals and weight change"
+   ]
+  },
+  {
+   "abbr": "SSG",
+   "full": "Session-specific agenda and goals",
+   "def": "An agenda of the topics/items to be addressed at each session. Depending on the specific intervention, the agenda may include the following: 1) Matters of significance identified during review of the records (self-monitoring) 2) Items that the patient wants to discuss 3) New topics based on the stage of treatment.",
+   "tags": [
+    "review of the homework assignments set in previous sessions",
+    "agreement on content of current session"
+   ]
+  },
+  {
+   "abbr": "IDSELF",
+   "full": "Working on identity and self-esteem",
+   "def": "Helping individuals to explore and reconstruct a sense of self that extends beyond the eating disorder. This process includes validating the patient’s emotions, fostering individualization from caregivers, and identifying personal qualities, values, and life goals. It addresses also self-esteem processes that are closely tied to the eating disorder (e.g. evaluating oneself based on weight, shape or performance) with the aim of reducing reliance on these external criteria and fostering a more stable, internalised sense of self-esteem, supported by authentic traits, personal values and engagement in meaningful life domains.",
+   "tags": [
+    "developing a recovery identity",
+    "working on perfectionism",
+    "working on identity confusion",
+    "working on self-awareness"
+   ]
+  },
+  {
+   "abbr": "BSW",
+   "full": "Bodily signals awareness",
+   "def": "Therapeutic intervention aimed at developing an individual’s capacity to accurately perceive, interpret, and respond to internal bodily cues such as hunger and fullness.",
+   "tags": [
+    "interoceptive awareness"
+   ]
+  },
+  {
+   "abbr": "CR",
+   "full": "Cognitive remediation",
+   "def": "A set of skills encompassing set-shifting abilities, cognitive flexibility, attention, perception and memory (e.g. Stroop task, holistic processing task)",
+   "tags": []
+  },
+  {
+   "abbr": "MIND",
+   "full": "Mindfulness",
+   "def": "Activities based on meditation practices - aimed at fostering mindful awareness of one’s current internal and external experiences, encouraging a non-judgmental focus on the here and now.",
+   "tags": [
+    "self-acceptance attitude",
+    "self-compassion attitude"
+   ]
+  },
+  {
+   "abbr": "REL",
+   "full": "Relaxation",
+   "def": "Techniques aimed at reducing stress and relaxing the body.",
+   "tags": [
+    "breathing exercises",
+    "relaxation training"
+   ]
+  },
+  {
+   "abbr": "FAM",
+   "full": "Work on family interactions and skills",
+   "def": "Working on family dynamics involves the clarification of roles and responsibilities, setting family rules, and improving communication among family members. For younger patients, it includes developing listening skills and mature compromise. For parents, it means grieving the loss of the “ideal” child and supporting emotional separation. In romantic relationships, unequal dynamics are addressed. Families discuss the illness’s impact, ask questions, and learn how to support the patient, who is also encouraged to express difficult emotions in a safe space.",
+   "tags": [
+    "modelling",
+    "role-play"
+   ]
+  },
+  {
+   "abbr": "STR",
+   "full": "Strategic use of the therapeutic relationship",
+   "def": "Thoughts, feelings, expectations and behaviors in the “here and now” of the therapeutic relationship are examined as they represent a model of the patient's characteristic way of feeling and/or behaving in other present and past relationships.",
+   "tags": [
+    "exploration of transference and countertransference",
+    "addressing maladaptive thoughts and schema through the therapeutic relationship",
+    "exploration of current/past events or behaviors and linking them to established patterns"
+   ]
+  },
+  {
+   "abbr": "SUPVAL",
+   "full": "Support and validation",
+   "def": "The validation of the patient’s experiences and of their way of feeling and thinking. Supportive interventions are based on the use of specific techniques and attitudes: therapeutic attention, encouragement, reassurance engagement, support, praise, feedback, instillation of hope, empathy and advice. In group setting, the support comes from the peers, in a context in which the person can feel seen and understood.",
+   "tags": []
+  },
+  {
+   "abbr": "COACHSO",
+   "full": "Coaching significant others to help break the vicious cycle of the disease",
+   "def": "Training significant others (patient’s family, close friends, or housemates) in actively support patient’s treatment using techniques and strategies taught by the treatment team (e.g. assisted meals). The patient is actively encouraged to identify supportive individuals to strengthen these relationships and reduce secrecy around the eating disorder. Intervention may include one or two therapist-led joint sessions, during which the patient is guided to speak openly about their eating disorder. Participants receive psychoeducation about the disorder, fostering a more informed support network and making relapse into bingeing or purging less likely.",
+   "tags": [
+    "assisted meals",
+    "accommodating behaviours",
+    "encouraging patients to identify supportive individuals and improve the quality of these relationships"
+   ]
+  },
+  {
+   "abbr": "GRPSTR",
+   "full": "Group structure",
+   "def": "The organization and framework of the group that enables it to function as a vehicle of change. It entails two interrelated facets: the imposed and the emergent. The imposed structure involves pre-group preparation, the composition of the group, establishing the initial framework, setting group rules, defining group goals, creating the group agenda, and outlining expectations for the group. The emergent structure develops naturally over time, encompassing group development, the formation of subgroups and the establishment of implicit norms that guide interaction and behaviour.",
+   "tags": []
+  },
+  {
+   "abbr": "HR-MONITOR",
+   "full": "Monitoring health risks",
+   "def": "Regular monitoring of patient’s weight to assess physical health-related risks.",
+   "tags": [
+    "in-session weighing"
+   ]
+  },
+  {
+   "abbr": "RP",
+   "full": "Relapse prevention",
+   "def": "The final stage of treatment aimed at supporting the patient in the transition toward the end of treatment, autonomy, and the potential grief associated with the end therapeutic relationship. This phase also involves reflection on the therapeutic journey, recognition of the patient’s achievements and an open discussion of any unmet goals, which may serve as future targets. Particular attention is paid to the identification of triggers that may compromise post-treatment results and development of strategies the patient can use to prevent worsening or resurfacing of symptoms.",
+   "tags": [
+    "goodbye letter",
+    "identification of potential relapse triggers",
+    "planning transition away from therapeutic setting to different services or home context"
+   ]
+  }
+ ]
+};
+
+</script>
+<script>
+(function(){
+const groups = window.ED_TAX.groups;
+const components = window.ED_TAX.components;
+// ─────────────────────────────────────────────────────────────────────────────
+// LOOKUP & ATTACH
+// ─────────────────────────────────────────────────────────────────────────────
+const compMap = {};
+components.forEach(c => compMap[c.abbr] = c);
+groups.forEach(g => { g.components = g.members.map(a => compMap[a]).filter(Boolean); });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CHART
+// ─────────────────────────────────────────────────────────────────────────────
+const W=620, H=620, CX=W/2, CY=H/2;
+const HOLE=88, GRP_IN=HOLE+2, GRP_OUT=GRP_IN+100, CMP_IN=GRP_OUT+6, CMP_OUT=CMP_IN+100;
+const GAP_GRP=0.012, GAP_CMP=0.008;
+
+const svg = d3.select("#tax-chart-wrap").append("svg").attr("width",W).attr("height",H);
+svg.on("click", () => { if (locked) unlockPanel(); });
+const root = svg.append("g").attr("transform",`translate(${CX},${CY})`);
+const defs = svg.append("defs");
+
+const arcGrp  = d3.arc().innerRadius(GRP_IN).outerRadius(GRP_OUT).padAngle(GAP_GRP).cornerRadius(3);
+const arcComp = d3.arc().innerRadius(CMP_IN).outerRadius(CMP_OUT).padAngle(GAP_CMP).cornerRadius(3);
+
+const total = groups.reduce((s,g)=>s+g.members.length,0);
+let angle = 0;
+const innerArcs = groups.map(g => {
+  const span=(g.members.length/total)*2*Math.PI;
+  const sa=angle, ea=angle+span; angle+=span;
+  return {grp:g,sa,ea,span};
+});
+
+const outerArcs = [];
+innerArcs.forEach(ia => {
+  const span=(ia.ea-ia.sa)/ia.grp.members.length;
+  ia.grp.components.forEach((comp,i)=>{
+    const sa=ia.sa+i*span, ea=sa+span;
+    outerArcs.push({comp,grp:ia.grp,sa,ea,span});
+  });
+});
+
+// ── GROUP RING ───────────────────────────────────────────────────────────────
+innerArcs.forEach((d,gi)=>{
+  root.append("path").attr("class","grp-arc").datum(d)
+    .attr("d", arcGrp({startAngle:d.sa,endAngle:d.ea}))
+    .attr("fill",d.grp.color).attr("opacity",0.72)
+    .attr("stroke","#0d1018").attr("stroke-width",1)
+    .on("mouseenter",function(e,dd){ if(locked)return; d3.select(this).attr("opacity",1); showGroup(dd.grp); })
+    .on("mouseleave",function(){ if(locked)return; d3.select(this).attr("opacity",0.72); showIdle(); });
+
+  const {sa,ea,span}=d, midA=(sa+ea)/2, ringMid=(GRP_IN+GRP_OUT)/2;
+
+  const manualLines = {
+    "Common factors": ["factors","Common"], // first item = inner line; on this right-hand arc the outer line reads on top, so "Common" is above "Factors"
+  };
+  const words = d.grp.label.split(" ");
+  const maxCPL = Math.max(5,Math.floor((span*ringMid)/7));
+  const lines = manualLines[d.grp.label] || (()=>{
+    const ls=[]; let cur="";
+    words.forEach(w=>{ if(!cur){cur=w;return;} if((cur+" "+w).length<=maxCPL) cur+=" "+w; else{ls.push(cur);cur=w;} });
+    if(cur) ls.push(cur); return ls;
+  })();
+
+  const lineSpacing=14, halfSpan=(lines.length-1)/2;
+  const offsets=lines.map((_,i)=>(i-halfSpan)*lineSpacing);
+  const flip = midA>Math.PI/2 && midA<3*Math.PI/2;
+  const tPad=GAP_GRP+0.03, angA=sa+tPad, angB=ea-tPad;
+  const largeArc=Math.abs(angB-angA)>Math.PI?1:0;
+  const rOff = flip ? offsets.map(o=>-o) : offsets;
+  const renderLines = flip ? [...lines].reverse() : lines;
+
+  renderLines.forEach((lineText,li)=>{
+    const r=ringMid+(flip?-rOff[li]:rOff[li]);
+    const pid=`gpth${gi}_${li}`;
+    let dp;
+    if(flip){
+      const x1=Math.sin(angA)*r,y1=-Math.cos(angA)*r,x2=Math.sin(angB)*r,y2=-Math.cos(angB)*r;
+      dp=`M ${x2} ${y2} A ${r} ${r} 0 ${largeArc} 0 ${x1} ${y1}`;
+    } else {
+      const x1=Math.sin(angA)*r,y1=-Math.cos(angA)*r,x2=Math.sin(angB)*r,y2=-Math.cos(angB)*r;
+      dp=`M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
+    }
+    defs.append("path").attr("id",pid).attr("d",dp);
+    const arcLen=span*r, raw=arcLen/(lineText.length*0.58);
+    const minSz=8;
+    const fs=Math.min(16,Math.max(minSz,raw));
+    root.append("text").attr("pointer-events","none")
+      .append("textPath").attr("href",`#${pid}`).attr("startOffset","50%")
+      .attr("text-anchor","middle").attr("dominant-baseline","middle")
+      .attr("fill","#fff").attr("font-family","DM Sans")
+      .attr("font-size",`${fs}px`).attr("font-weight","700")
+      .attr("letter-spacing","0.01em").text(lineText);
+  });
+});
+
+// ── COMPONENT RING ───────────────────────────────────────────────────────────
+outerArcs.forEach(d=>{
+  root.append("path").attr("class","comp-arc").datum(d)
+    .attr("d", arcComp({startAngle:d.sa,endAngle:d.ea}))
+    .attr("fill",d.grp.color).attr("opacity",0.52)
+    .attr("stroke","#0d1018").attr("stroke-width",1)
+    .on("mouseenter",function(e,dd){ if(locked)return; d3.select(this).attr("opacity",0.88); showComp(dd.comp,dd.grp); })
+    .on("mouseleave",function(){ if(locked)return; d3.select(this).attr("opacity",0.52); showIdle(); })
+    .on("click",function(e,dd){
+      e.stopPropagation();
+      if(locked && lockedArc===this){ unlockPanel(); }
+      else {
+        locked=true; lockedArc=this;
+        d3.selectAll("path.comp-arc").attr("opacity",0.52);
+        d3.select(this).attr("opacity",1);
+        document.getElementById("tax-info-panel").classList.add("locked");
+        document.getElementById("tax-lock-badge").classList.add("on");
+        showComp(dd.comp,dd.grp);
+      }
+    });
+
+  const midA=(d.sa+d.ea)/2, lR=(CMP_IN+CMP_OUT)/2;
+  const lx=Math.sin(midA)*lR, ly=-Math.cos(midA)*lR;
+  let deg=(midA*180/Math.PI)-90;
+  if(midA>Math.PI) deg+=180; // keep labels on the left half upright
+  root.append("text").attr("x",lx).attr("y",ly)
+    .attr("transform",`rotate(${deg},${lx},${ly})`)
+    .attr("text-anchor","middle").attr("dominant-baseline","middle")
+    .attr("fill","#fff").attr("font-size","11px")
+    .attr("font-family","DM Sans").attr("font-weight","600")
+    .attr("pointer-events","none").attr("opacity",0.95)
+    .text(d.comp.abbr);
+});
+
+// ── CENTER ───────────────────────────────────────────────────────────────────
+root.append("circle").attr("r",HOLE).attr("fill","#151922").attr("stroke","#1f2535").attr("stroke-width",1.5);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PANEL LOGIC
+// ─────────────────────────────────────────────────────────────────────────────
+let locked=false, lockedArc=null;
+
+function unlockPanel(){
+  locked=false; lockedArc=null;
+  document.getElementById("tax-info-panel").classList.remove("locked");
+  document.getElementById("tax-lock-badge").classList.remove("on");
+  d3.selectAll("path.comp-arc").attr("opacity",0.52);
+  showIdle();
+}
+function hideAll(){
+  document.getElementById("tax-idle-msg").style.display="none";
+  document.getElementById("tax-cp-panel").classList.remove("on");
+  document.getElementById("tax-gp-panel").classList.remove("on");
+}
+function showIdle(){
+  document.getElementById("tax-idle-msg").style.display="";
+  document.getElementById("tax-cp-panel").classList.remove("on");
+  document.getElementById("tax-gp-panel").classList.remove("on");
+  document.getElementById("tax-center-title").innerHTML="Eating<br>Disorders";
+}
+function showComp(comp,grp){
+  hideAll();
+  document.getElementById("tax-cp-panel").classList.add("on");
+  document.getElementById("tax-center-title").textContent=comp.abbr;
+  const tag=document.getElementById("tax-cp-tag");
+  tag.textContent=grp.label; tag.style.background=grp.color+"22"; tag.style.color=grp.color;
+  const abbr=document.getElementById("tax-cp-abbr");
+  abbr.textContent=comp.abbr; abbr.style.color=grp.color;
+  document.getElementById("tax-cp-full").textContent=comp.full;
+  const body=document.getElementById("tax-cp-body"); body.innerHTML="";
+  const lbl=document.createElement("div"); lbl.className="sec-label"; lbl.textContent="Definition"; body.appendChild(lbl);
+  const def=document.createElement("div"); def.className="cp-def"; def.textContent=comp.def; body.appendChild(def);
+  if(!comp.tags.length){ document.getElementById("tax-info-panel").scrollTop=0; return; }
+  const ex=document.createElement("div"); ex.className="cp-examples";
+  const exLbl=document.createElement("div"); exLbl.className="sec-label"; exLbl.textContent="Protocol elements"; ex.appendChild(exLbl);
+  const tags=document.createElement("div"); tags.className="tags";
+  comp.tags.forEach(t=>{ const el=document.createElement("div"); el.className="tag"; el.textContent=t; tags.appendChild(el); });
+  ex.appendChild(tags); body.appendChild(ex);
+  document.getElementById("tax-info-panel").scrollTop=0;
+}
+function showGroup(grp){
+  hideAll();
+  document.getElementById("tax-gp-panel").classList.add("on");
+  document.getElementById("tax-center-title").innerHTML=grp.label.replace(" & ","<br>&<br>");
+  const title=document.getElementById("tax-gp-title"); title.textContent=grp.label; title.style.color=grp.color;
+  const membersEl=document.getElementById("tax-gp-members"); membersEl.innerHTML="";
+  grp.components.forEach(comp=>{
+    const row=document.createElement("div"); row.className="gp-member";
+    row.style.borderColor=grp.color+"44"; row.style.background=grp.color+"0e";
+    row.innerHTML=`<span class="gp-abbr-text" style="color:${grp.color}">${comp.abbr}</span><span class="gp-name">${comp.full}</span>`;
+    row.addEventListener("mouseenter",()=>{ if(!locked) showComp(comp,grp); });
+    membersEl.appendChild(row);
+  });
+}
+showIdle();
+
+document.getElementById('tax-unlock-btn').addEventListener('click', unlockPanel);
+})();
+</script>
+<script>
+(function(){
+// ─────────────────────────────────────────────────────────────────────────────
+// ARM-LEVEL CODING — one entry per randomised treatment arm.
+// { study:"Author (Year)", arm:"Arm label", profile: n, components:["TA","CF",...] }
+// Study and arm labels as in Tables S8/S9; profile numbers as in Tables S10/S11.
+// Profiles, Nc/Na and prevalence are computed automatically from these lists.
+// ─────────────────────────────────────────────────────────────────────────────
+window.ED_ARMS = {
+  an: [{"study": "Ball et al (2004)", "arm": "BFT", "profile": 5, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "NWM", "SSG", "IDSELF", "FAM", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Ball et al (2004)", "arm": "CBT", "profile": 3, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "SSG", "IDSELF", "BSW", "STR", "HR-MONITOR", "RP"]}, {"study": "Byrne et al (2017)", "arm": "CBT-E-f/b", "profile": 6, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Byrne et al (2017)", "arm": "MANTRA", "profile": 9, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "COG", "BEHAV", "INT", "EMOT", "NWM", "IDSELF", "MIND", "COACHSO", "RP"]}, {"study": "Byrne et al (2017)", "arm": "SSCM", "profile": 13, "components": ["TA", "CF", "GST", "AMB", "PSED", "S-MONITOR", "NWM", "STR", "SUPVAL", "COACHSO", "RP"]}, {"study": "Crisp et al (1991)", "arm": "Family/individual psychodynamic oriented therapy", "profile": 20, "components": ["TA", "AMB", "INT", "REL", "FAM", "STR", "SUPVAL", "COACHSO"]}, {"study": "Crisp et al (1991)", "arm": "Group (patients, family) therapy", "profile": 22, "components": ["TA", "AMB", "REL", "STR", "SUPVAL", "GRPSTR"]}, {"study": "Crisp et al (1991)", "arm": "Individual inpatient therapy (eclectic)", "profile": 19, "components": ["TA", "AMB", "PSED", "S-MONITOR", "BEHAV", "NWM", "IDSELF", "STR", "HR-MONITOR"]}, {"study": "Dare et al (2001)", "arm": "CAT", "profile": 18, "components": ["TA", "CF", "HMW", "S-MONITOR", "INT", "EMOT", "NWM", "STR", "COACHSO"]}, {"study": "Dare et al (2001)", "arm": "FT", "profile": 24, "components": ["TA", "INT", "FAM", "SUPVAL", "COACHSO"]}, {"study": "Dare et al (2001)", "arm": "Focal psychoanalytic psychotherapy", "profile": 23, "components": ["TA", "AMB", "INT", "EMOT", "STR"]}, {"study": "Hall et al (1987)", "arm": "Family & psychodynamic", "profile": 25, "components": ["PSED", "NWM", "FAM"]}, {"study": "Hall et al (1987)", "arm": "Diet, mood, behavior group", "profile": 21, "components": ["PSED", "BEHAV", "NWM", "STR", "GRPSTR", "HR-MONITOR"]}, {"study": "Hay et al (2018)", "arm": "CBT-AN", "profile": 2, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "SSG", "IDSELF", "STR", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Hay et al (2018)", "arm": "CBT-AN + LEAP", "profile": 2, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "SSG", "IDSELF", "STR", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Lock et al (2013)", "arm": "CBT", "profile": 4, "components": ["TA", "CF", "GST", "AMB", "PSED", "S-MONITOR", "COG", "BEHAV", "INT", "EMOT", "NWM", "SSG", "IDSELF", "BSW", "FAM", "STR", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Lock et al (2013)", "arm": "CRT", "profile": 16, "components": ["TA", "GST", "AMB", "PSED", "S-MONITOR", "COG", "BEHAV", "PSS", "CR", "RP"]}, {"study": "McIntosh et al (2005)", "arm": "CBT", "profile": 8, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "NWM", "SSG", "REL", "HR-MONITOR", "RP"]}, {"study": "McIntosh et al (2005)", "arm": "IPT", "profile": 17, "components": ["TA", "CF", "GST", "PSED", "COG", "BEHAV", "INT", "EMOT", "STR", "RP"]}, {"study": "McIntosh et al (2005)", "arm": "SSCM", "profile": 14, "components": ["TA", "CF", "GST", "AMB", "PSED", "S-MONITOR", "NWM", "STR", "SUPVAL", "HR-MONITOR", "RP"]}, {"study": "Schmidt et al (2012)", "arm": "MANTRA", "profile": 7, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "COG", "BEHAV", "INT", "EMOT", "NWM", "SSG", "IDSELF", "MIND", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Schmidt et al (2012)", "arm": "SSCM", "profile": 11, "components": ["TA", "CF", "GST", "AMB", "PSED", "S-MONITOR", "NWM", "STR", "SUPVAL", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Schmidt et al (2015)", "arm": "MANTRA", "profile": 7, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "COG", "BEHAV", "INT", "EMOT", "NWM", "SSG", "IDSELF", "MIND", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Schmidt et al (2015)", "arm": "SSCM", "profile": 11, "components": ["TA", "CF", "GST", "AMB", "PSED", "S-MONITOR", "NWM", "STR", "SUPVAL", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Touyz et al (2013)", "arm": "CBT-AN", "profile": 1, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "SSG", "IDSELF", "MIND", "REL", "STR", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Touyz et al (2013)", "arm": "SSCM", "profile": 15, "components": ["TA", "CF", "GST", "AMB", "PSED", "NWM", "SSG", "STR", "SUPVAL", "HR-MONITOR", "RP"]}, {"study": "Treasure et al (1995)", "arm": "CAT", "profile": 12, "components": ["TA", "CF", "HMW", "S-MONITOR", "COG", "INT", "EMOT", "NWM", "STR", "COACHSO", "HR-MONITOR"]}, {"study": "van Passel et al (2020)", "arm": "CRT", "profile": 16, "components": ["TA", "GST", "AMB", "PSED", "S-MONITOR", "COG", "BEHAV", "PSS", "CR", "RP"]}, {"study": "Zipfel et al (2014)", "arm": "CBT-E-b", "profile": 6, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Zipfel et al (2014)", "arm": "Focal psychodynamic therapy", "profile": 10, "components": ["TA", "CF", "AMB", "COG", "INT", "EMOT", "NWM", "IDSELF", "FAM", "STR", "COACHSO", "HR-MONITOR", "RP"]}],
+  bn: [{"study": "Agras et al (2000)", "arm": "CBT", "profile": 8, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Agras et al (2000)", "arm": "IPT", "profile": 19, "components": ["TA", "CF", "GST", "COG", "PSS", "INT", "RP"]}, {"study": "Bailer et al (2004)", "arm": "Group CBT", "profile": 21, "components": ["PSED", "COG", "BEHAV", "NWM", "GRPSTR", "RP"]}, {"study": "Bailer et al (2004)", "arm": "CBT-SHP", "profile": 6, "components": ["GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "REL", "RP"]}, {"study": "Banasiak et al (2005)", "arm": "CBT-SHP", "profile": 25, "components": ["PSED", "HMW", "COG", "BEHAV"]}, {"study": "Bulik et al (1998)", "arm": "CBT + ERP (B)", "profile": 23, "components": ["PSED", "S-MONITOR", "COG", "BEHAV", "RP"]}, {"study": "Bulik et al (1998)", "arm": "CBT + ERP (P)", "profile": 23, "components": ["PSED", "S-MONITOR", "COG", "BEHAV", "RP"]}, {"study": "Bulik et al (1998)", "arm": "CBT + REL", "profile": 17, "components": ["PSED", "S-MONITOR", "COG", "BEHAV", "MIND", "REL", "RP"]}, {"study": "Cooper & Steere (1995)", "arm": "CBT", "profile": 7, "components": ["CF", "GST", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Cooper & Steere (1995)", "arm": "CBT + ERP", "profile": 7, "components": ["CF", "GST", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Fairburn et al (1993)", "arm": "BT", "profile": 11, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Fairburn et al (1993)", "arm": "CBT", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Fairburn et al (1993)", "arm": "IPT", "profile": 20, "components": ["CF", "GST", "PSED", "BEHAV", "INT", "IDSELF", "STR"]}, {"study": "Fairburn et al (2009)", "arm": "CBT-E-f", "profile": 2, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Fairburn et al (2009)", "arm": "CBT-E-b", "profile": 1, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Fairburn et al (2015)", "arm": "CBT-E-f", "profile": 2, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Fairburn et al (2015)", "arm": "IPT", "profile": 22, "components": ["CF", "COG", "PSS", "INT", "IDSELF", "RP"]}, {"study": "Ghaderi (2006)", "arm": "CBT + FA", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Ghaderi (2006)", "arm": "CBT", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Goldbloom et al (1997)", "arm": "CBT", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Goldbloom et al (1997)", "arm": "CBT + PHA", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Jacobi et al (2002)", "arm": "CBT", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Jacobi et al (2002)", "arm": "CBT + PHA", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Juarascio et al (2023)", "arm": "CBT-E-f", "profile": 2, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Juarascio et al (2023)", "arm": "CBT-E-f + JITAI", "profile": 2, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Lee & Rush (1986)", "arm": "group CBT", "profile": 18, "components": ["PSED", "HMW", "COG", "BEHAV", "IDSELF", "REL", "GRPSTR"]}, {"study": "Leitenberg et al (1988)", "arm": "CBT", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Leitenberg et al (1988)", "arm": "CBT + Single-setting ERP", "profile": 13, "components": ["PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "NWM", "IDSELF", "COACHSO", "RP"]}, {"study": "Leitenberg et al (1988)", "arm": "CBT + Multiple-setting ERP", "profile": 13, "components": ["PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "NWM", "IDSELF", "COACHSO", "RP"]}, {"study": "Mitchell et al (1990)", "arm": "group CBT + PHA", "profile": 16, "components": ["PSED", "COG", "BEHAV", "NWM", "SUPVAL", "GRPSTR", "HR-MONITOR", "RP"]}, {"study": "Mitchell et al (1990)", "arm": "group CBT + PLC", "profile": 16, "components": ["PSED", "COG", "BEHAV", "NWM", "SUPVAL", "GRPSTR", "HR-MONITOR", "RP"]}, {"study": "Mitchell et al (2008)", "arm": "CBT face-to-face", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Mitchell et al (2008)", "arm": "CBT telemedicine", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Olmsted et al (1991)", "arm": "Psychoeducation", "profile": 26, "components": ["PSED", "NWM"]}, {"study": "Olmsted et al (1991)", "arm": "CBT", "profile": 9, "components": ["TA", "CF", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "RP"]}, {"study": "Palmer et al (2002)", "arm": "CBT-SHP + remote guidance", "profile": 14, "components": ["PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "RP"]}, {"study": "Palmer et al (2002)", "arm": "CBT-SHP + in-person guidance", "profile": 14, "components": ["PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "RP"]}, {"study": "Palmer et al (2002)", "arm": "CBT-SHP", "profile": 14, "components": ["PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "RP"]}, {"study": "Sánchez-Ortiz et al (2011)", "arm": "CBT-SHP", "profile": 10, "components": ["CF", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "NWM", "RP"]}, {"study": "Thompson-Brenner et al (2016)", "arm": "CBT-E-f", "profile": 2, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Thompson-Brenner et al (2016)", "arm": "CBT-E-b", "profile": 1, "components": ["TA", "CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "SSG", "IDSELF", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Treasure et al (1994)", "arm": "CBT", "profile": 5, "components": ["TA", "CF", "GST", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "COACHSO", "HR-MONITOR", "RP"]}, {"study": "Treasure et al (1994)", "arm": "CBT-SHP", "profile": 4, "components": ["CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "COACHSO", "RP"]}, {"study": "Wagner et al (2013)", "arm": "CBT-SHP", "profile": 12, "components": ["AMB", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "NWM", "REL", "RP"]}, {"study": "Wagner et al (2013)", "arm": "CBT-SHP", "profile": 4, "components": ["CF", "GST", "AMB", "PSED", "HMW", "S-MONITOR", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "COACHSO", "RP"]}, {"study": "Walsh et al (1997)", "arm": "SUPP + PLC", "profile": 24, "components": ["TA", "CF", "EMOT", "SUPVAL", "RP"]}, {"study": "Walsh et al (1997)", "arm": "SUPP + PHA", "profile": 24, "components": ["TA", "CF", "EMOT", "SUPVAL", "RP"]}, {"study": "Walsh et al (1997)", "arm": "CBT + PHA", "profile": 15, "components": ["TA", "PSED", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "RP"]}, {"study": "Walsh et al (1997)", "arm": "CBT + PLC", "profile": 15, "components": ["TA", "PSED", "S-MONITOR", "COG", "BEHAV", "PSS", "NWM", "RP"]}, {"study": "Wilson et al (1991)", "arm": "CBT no ERP", "profile": 3, "components": ["TA", "CF", "AMB", "PSED", "HMW", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "IDSELF", "HR-MONITOR", "RP"]}, {"study": "Wilson et al (1991)", "arm": "CBT + ERP", "profile": 3, "components": ["TA", "CF", "AMB", "PSED", "HMW", "COG", "BEHAV", "PSS", "INT", "EMOT", "NWM", "IDSELF", "HR-MONITOR", "RP"]}, {"study": "Zerwas et al (2017)", "arm": "Group CBT online chat", "profile": 23, "components": ["PSED", "S-MONITOR", "COG", "BEHAV", "RP"]}, {"study": "Zerwas et al (2017)", "arm": "Group CBT face-to-face", "profile": 23, "components": ["PSED", "S-MONITOR", "COG", "BEHAV", "RP"]}]
+};
+
+function buildHeatmap(prefix, ARMS){
+  const TAX = window.ED_TAX;
+  const compMap = {}; TAX.components.forEach(c => compMap[c.abbr] = c);
+  const domOf = {}; const DOMAIN_COLOR_HEX = {};
+  TAX.groups.forEach(g => { DOMAIN_COLOR_HEX[g.hmLabel] = g.color; g.members.forEach(a => domOf[a] = g.hmLabel); });
+  const COLUMNS = TAX.groups.flatMap(g => g.members);
+  const pane = document.getElementById('pane-' + prefix);
+  const $ = id => document.getElementById(prefix + '-' + id);
+
+  // ── profiles ──
+  const byKey = {};
+  ARMS.forEach(a => {
+    const comps = COLUMNS.filter(c => a.components.includes(c));
+    const key = comps.join('|');
+    (byKey[key] = byKey[key] || { components: comps, arms: [], labels: [], nums: new Set() });
+    byKey[key].nums.add(a.profile);
+    byKey[key].arms.push(`${a.study} – ${a.arm}`);
+    if(!byKey[key].labels.includes(a.arm)) byKey[key].labels.push(a.arm);
+  });
+  let profiles = Object.values(byKey).map(p => ({ ...p, Na: p.arms.length, Nc: p.components.length, acronyms: p.labels.join(' / ') }));
+  profiles.forEach(p => {
+    if(p.nums.size !== 1) console.warn('Arms with the same components carry different profile numbers', [...p.nums]);
+    p.num = [...p.nums][0]; p.id = 'P' + p.num;
+  });
+  const multi  = profiles.filter(p => p.Na >= 2).sort((a,b) => b.Na - a.Na || b.Nc - a.Nc || a.num - b.num);
+  const single = profiles.filter(p => p.Na === 1).sort((a,b) => b.Nc - a.Nc || a.num - b.num);
+  const nArms = ARMS.length, nProf = multi.length + single.length;
+
+  const col_stats = {};
+  COLUMNS.forEach(col => {
+    const na = ARMS.filter(a => a.components.includes(col)).length;
+    const np = [...multi, ...single].filter(p => p.components.includes(col)).length;
+    col_stats[col] = { full_name: compMap[col].full, definition: compMap[col].def, domain: domOf[col],
+      n_arms: na, pct_arms: nArms ? +(100*na/nArms).toFixed(1) : 0,
+      n_profiles: np, pct_profiles: nProf ? +(100*np/nProf).toFixed(1) : 0 };
+  });
+
+  // ── header numbers ──
+  $('nArms').textContent = nArms; $('nProf').textContent = nProf;
+  $('nMultiLede').textContent = multi.length; $('nSingleLede').textContent = single.length;
+  $('nMulti').textContent = multi.length; $('nSingle').textContent = single.length;
+  $('singleRange').innerHTML = single.length ? `${single[0].Nc}&ndash;${single[single.length-1].Nc} components` : '&mdash;';
+  $('nArmsFoot').textContent = nArms;
+  const hdr = document.getElementById('hdr-' + prefix + '-arms'); if(hdr) hdr.textContent = nArms;
+  if(!nArms){ $('await').style.display = 'block'; $('singleBlock').style.display = 'none'; }
+
+  // ── legend ──
+  const lg = $('legend');
+  Object.keys(DOMAIN_COLOR_HEX).forEach(dom => {
+    const item = document.createElement('div'); item.className = 'legend-item';
+    item.innerHTML = `<span class="swatch" style="background:${DOMAIN_COLOR_HEX[dom]}"></span>${dom}`;
+    lg.appendChild(item);
+  });
+
+  let pinned = null;
+
+  function buildTable(list, holderId){
+    const holder = $(holderId);
+    const table = document.createElement('table'); table.className = 'heat';
+    const thead = document.createElement('tr');
+    thead.appendChild(document.createElement('th'));
+    COLUMNS.forEach(col => {
+      const th = document.createElement('th');
+      th.className = 'colhead'; th.textContent = col; th.dataset.col = col;
+      th.addEventListener('mouseenter', () => onColHover(col));
+      th.addEventListener('mouseleave', () => onColLeave());
+      thead.appendChild(th);
+    });
+    table.appendChild(thead);
+
+    list.forEach(p => {
+      const tr = document.createElement('tr'); tr.className = 'rowtr'; tr.dataset.id = p.id;
+      const rowTh = document.createElement('td'); rowTh.className = 'rowlabel';
+      rowTh.innerHTML = `${p.id} <span class="nc">(N<sub>c</sub>=${p.Nc}, N<sub>a</sub>=${p.Na})</span> &middot; ${p.acronyms}`;
+      tr.appendChild(rowTh);
+      tr.addEventListener('mouseenter', () => { if(!pinned) showProfile(p); });
+      tr.addEventListener('mouseleave', () => { if(!pinned) clearSide(); });
+      tr.addEventListener('click', () => togglePin(p, rowTh, tr));
+      COLUMNS.forEach(col => {
+        const td = document.createElement('td'); const cell = document.createElement('div');
+        const has = p.components.includes(col);
+        cell.className = 'cell' + (has ? ' on' : ''); cell.dataset.col = col;
+        if(has) cell.style.background = DOMAIN_COLOR_HEX[domOf[col]];
+        td.appendChild(cell); tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    holder.appendChild(table);
+  }
+
+  function onColHover(col){
+    if(pinned) return;
+    pane.querySelectorAll('.colhead').forEach(el => el.classList.toggle('active', el.dataset.col === col));
+    pane.querySelectorAll('.cell').forEach(el => el.classList.toggle('colactive', el.dataset.col === col));
+    showColumn(col);
+  }
+  function onColLeave(){
+    if(pinned) return;
+    pane.querySelectorAll('.colhead').forEach(el => el.classList.remove('active'));
+    pane.querySelectorAll('.cell').forEach(el => el.classList.remove('colactive'));
+    clearSide();
+  }
+
+  function showColumn(col){
+    const s = col_stats[col];
+    $('sideEmpty').style.display = 'none';
+    const content = $('sideContent'); content.style.display = 'block';
+    const hex = DOMAIN_COLOR_HEX[s.domain];
+    const stat = (n, tot, pct) => tot ? `${n} <small>of ${tot} (${pct}%)</small>` : `&mdash;`;
+    content.innerHTML = `
+      <span class="badge" style="color:${hex};">${s.domain}</span>
+      <h2 style="color:${hex};">${col}</h2>
+      <h3>${s.full_name}</h3>
+      <p class="lbl">Definition</p>
+      <p class="def">${s.definition}</p>
+      <div class="stat-box">
+        <div class="stat-lbl">Unique profiles containing this component</div>
+        <div class="stat-val">${stat(s.n_profiles, nProf, s.pct_profiles)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Trial arms containing this component</div>
+        <div class="stat-val">${stat(s.n_arms, nArms, s.pct_arms)}</div>
+      </div>`;
+  }
+
+  function showProfile(p){
+    $('sideEmpty').style.display = 'none';
+    const content = $('sideContent'); content.style.display = 'block';
+    const tags = p.components.map(c => `<span class="comp-tag" style="background:${DOMAIN_COLOR_HEX[domOf[c]]};">${c}</span>`).join('');
+    const armsHtml = p.arms.map(a => `<li>${a}</li>`).join('');
+    content.innerHTML = `
+      <span class="badge" style="color:var(--accent);">Profile &middot; ${p.acronyms}</span>
+      <h2 style="color:var(--accent);">${p.id}</h2>
+      <h3>N<sub>c</sub> = ${p.Nc} components &middot; N<sub>a</sub> = ${p.Na} arm${p.Na>1?'s':''}</h3>
+      <p class="lbl">Components in this profile</p>
+      <div class="comp-tags">${tags}</div>
+      <div class="arm-list">
+        <p class="lbl">Trial arms (study &ndash; arm)</p>
+        <ol>${armsHtml}</ol>
+      </div>`;
+  }
+
+  function clearSide(){
+    $('sideEmpty').style.display = 'block';
+    $('sideContent').style.display = 'none';
+  }
+
+  function togglePin(p, rowTh, tr){
+    const alreadyPinned = rowTh.classList.contains('pinned');
+    pane.querySelectorAll('.rowlabel.pinned').forEach(el => el.classList.remove('pinned'));
+    pane.querySelectorAll('tr.rowtr.pinned').forEach(el => el.classList.remove('pinned'));
+    const sideEl = $('side');
+    if(alreadyPinned){
+      pinned = null; sideEl.classList.remove('locked'); clearSide();
+    } else {
+      rowTh.classList.add('pinned'); tr.classList.add('pinned');
+      pinned = p.id; sideEl.classList.add('locked'); showProfile(p);
+    }
+  }
+
+  buildTable(multi, 'multiTableHolder');
+  buildTable(single, 'singleTableHolder');
+}
+
+buildHeatmap('an', window.ED_ARMS.an);
+buildHeatmap('bn', window.ED_ARMS.bn);
+
+})();
+</script>
+<script>
+(function(){
+  var tabs = document.querySelectorAll('.tab-top');
+  var panes = {
+    tax: document.getElementById('pane-tax'),
+    an: document.getElementById('pane-an'),
+    bn: document.getElementById('pane-bn')
+  };
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      var key = t.dataset.tab;
+      tabs.forEach(function(el){ el.classList.toggle('active', el === t); });
+      Object.keys(panes).forEach(function(k){ panes[k].hidden = (k !== key); });
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+  var btn = document.getElementById('cite-copy');
+  if(!btn) return;
+  btn.addEventListener('click', function(){
+    var txt = document.getElementById('cite-text').textContent.trim();
+    var done = function(){ btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = 'Copy citation'; }, 1600); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallback(txt); done(); });
+    } else { fallback(txt); done(); }
+  });
+  function fallback(t){
+    var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+</body>
+</html>
